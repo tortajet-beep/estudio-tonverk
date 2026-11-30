@@ -63,6 +63,8 @@ button.b:disabled{opacity:.45;cursor:default}
 .chord .mv{position:absolute;bottom:2px;right:5px;font-size:11px;color:var(--muted)}
 .pal{display:flex;flex-wrap:wrap;gap:6px}
 .pal button{background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:8px;padding:5px 8px;font-size:13px;cursor:pointer}
+.pal button.sel{border-color:var(--accent);background:#3a3222;box-shadow:0 0 0 2px rgba(232,176,75,.3)}
+.palbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px;padding:8px 10px;border:1px solid var(--accent);border-radius:10px;background:var(--panel2);position:sticky;bottom:8px;z-index:5}
 .pal button em{font-style:normal;color:var(--muted);font-size:11px;margin-left:4px}
 .pal .sep{width:100%;font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.8px;margin-top:6px}
 .pill{display:inline-block;border-radius:999px;padding:1px 8px;font-size:12px;border:1px solid var(--line);color:var(--muted)}
@@ -186,7 +188,9 @@ details.ch .body{padding:0 14px 12px}
         <div class="chords" id="chords"></div>
         <p class="small muted">Toca un acorde para oírlo (y enviarlo al Tonverk si está conectado). ⇄ propone sustituciones, × lo elimina, ◀ lo mueve. Los acordes con borde rojo discontinuo quedan fuera de la escala sugerida para el Tonverk.</p>
         <h3>Añadir acordes</h3>
+        <p class="small muted" style="margin-top:-4px">Toca un acorde para escucharlo (con la conducción de voces desde el último de tu progresión) y añádelo solo si te convence.</p>
         <div class="pal" id="palette"></div>
+        <div class="palbar" id="palBar" style="display:none"></div>
         <div class="row" style="margin-top:8px"><button class="b sm" id="btnClear">Vaciar</button><button class="b sm" id="btnSave">Guardar como mía</button></div>
       </div>
 
@@ -747,17 +751,52 @@ keyEl.addEventListener('change', () => { state.key = +keyEl.value; store.set('ke
 modeEl.addEventListener('change', () => { state.mode = modeEl.value; renderPalette(); renderChords(); });
 
 function renderPalette(){
+  if(palSel && palSel.mode !== state.mode) palSel = null;   // la paleta cambia con el modo
   $('#palette').innerHTML = PALETTE[state.mode].map(([g, list], gi) =>
     `<div class="sep">${g}</div>` + list.map((c,i) => `<button data-g="${gi}" data-i="${i}">${esc(c.rn)}<em>${esc(chordName(c))}</em></button>`).join('')
   ).join('');
+  renderPalBar();
+}
+/* paleta: tocar = escuchar y seleccionar; añadir solo con el botón */
+let palSel = null;
+function palChord(){ return palSel ? PALETTE[state.mode][palSel.g][1][palSel.i] : null; }
+function renderPalBar(){
+  const bar = $('#palBar'), c = palChord();
+  $$('#palette button').forEach(b => b.classList.toggle('sel', !!palSel && +b.dataset.g===palSel.g && +b.dataset.i===palSel.i));
+  if(!c){ bar.style.display='none'; return; }
+  const prev = state.chords[state.chords.length-1];
+  bar.style.display='';
+  bar.innerHTML = `<span>Seleccionado: <b>${esc(c.rn)}</b> <span style="color:var(--accent2)">${esc(chordName(c))}</span></span>
+    <button class="b sm" id="palListen">▶ Escuchar</button>
+    ${prev ? `<button class="b sm" id="palCtx">▶ Tras ${esc(chordName(prev))}</button>` : ''}
+    <button class="b sm pri" id="palAdd">＋ Añadir al final</button>`;
+}
+function voiceAfterLast(c){
+  const style = $('#voicing').value, v = voiceAll();
+  return voiceChord(c, v[v.length-1] || null, style);
 }
 $('#palette').addEventListener('click', e => {
   const b = e.target.closest('button'); if(!b) return;
-  const c = PALETTE[state.mode][+b.dataset.g][1][+b.dataset.i];
-  state.chords.push({...c});
-  if(!state.title.endsWith('(editada)')) state.title += ' (editada)';
-  renderChords();
-  const v = voiceAll(); auditionChord(v[v.length-1].notes);
+  palSel = {g:+b.dataset.g, i:+b.dataset.i, mode:state.mode};
+  renderPalBar();
+  auditionChord(voiceAfterLast(palChord()).notes);
+});
+$('#palBar').addEventListener('click', e => {
+  const c = palChord(); if(!c) return;
+  if(e.target.id==='palListen') auditionChord(voiceAfterLast(c).notes);
+  if(e.target.id==='palCtx'){
+    stopAll();
+    const v = voiceAll(), last = v[v.length-1], next = voiceAfterLast(c), ac = audio(), spb = 60/bpm(), t0 = ac.currentTime+0.05;
+    last.notes.forEach((n,j) => synthNote(n, t0, 1.9*spb, j===0?0.9:0.7));
+    next.notes.forEach((n,j) => synthNote(n, t0+2*spb, 2.4*spb, j===0?0.9:0.7));
+  }
+  if(e.target.id==='palAdd'){
+    state.chords.push({...c});
+    if(!state.title.endsWith('(editada)')) state.title += ' (editada)';
+    renderChords();
+    flash(state.chords.length-1);
+    setTimeout(() => flash(-1), 600);
+  }
 });
 
 function renderChords(){
@@ -774,6 +813,7 @@ function renderChords(){
       ${i>0?`<span class="mv" data-mv="${i}" title="Mover a la izquierda">◀</span>`:''}
     </div>`).join('') || '<p class="muted">Añade acordes desde la paleta.</p>';
   renderTvTips(fit);
+  renderPalBar();
 }
 $('#chords').addEventListener('click', e => {
   if(e.target.closest('[data-sub]')) return;

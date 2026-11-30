@@ -857,7 +857,7 @@ document.addEventListener('click', e => {
    ===================================================================== */
 let BU = Object.assign({bars:8, roll:true, rollInst:'c', riser:true, sweep:true, kickCut:true, gap:true, impact:true}, store.get('build', {}));
 const saveBU = () => store.set('build', BU);
-function buildEvents(){
+function buEvents(){
   const bars = BU.bars, end = bars*4, ev = [];
   const gapStart = BU.gap ? end-1 : end;
   // bombo en negras; se corta al final
@@ -889,7 +889,7 @@ function buildSegments(){
 function playBuild(){
   stopAll();
   if(!state.chords.length){ alert('Primero elige una progresión en Armonía.'); return; }
-  const ac = audio(), spb = 60/bpm(), t0 = ac.currentTime + 0.1, {ev, end, gapStart} = buildEvents();
+  const ac = audio(), spb = 60/bpm(), t0 = ac.currentTime + 0.1, {ev, end, gapStart} = buEvents();
   ev.forEach(e => drumHit(e.d, t0 + e.start*spb, e.vel, T.drums.vol));
   const tEnd = t0 + gapStart*spb, tDrop = t0 + end*spb;
   // riser de ruido + tono ascendente
@@ -929,7 +929,7 @@ function playBuild(){
   buildAll(0).filter(e => e.start < 8).forEach(e => playEvent(e, tDrop + e.start*spb, spb));
 }
 function exportBuildMidi(){
-  const {ev} = buildEvents(), PPQ = 480, tempo = Math.round(60000000/bpm()), map = DRUM_MAP[T.drums.map];
+  const {ev} = buEvents(), PPQ = 480, tempo = Math.round(60000000/bpm()), map = DRUM_MAP[T.drums.map];
   const txt = s => [...new TextEncoder().encode(s)];
   const trk = body => { const L=body.length; return [0x4d,0x54,0x72,0x6b,(L>>>24)&255,(L>>16)&255,(L>>8)&255,L&255,...body]; };
   const msgs = []; ev.forEach(e => { const on=Math.round(e.start*PPQ), off=Math.round((e.start+e.len)*PPQ); msgs.push([on,1,[0x99,map[e.d],e.vel]]); msgs.push([off,0,[0x89,map[e.d],0]]); });
