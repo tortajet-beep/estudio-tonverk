@@ -164,8 +164,8 @@ function renderIdResult(){
 }
 document.addEventListener('click', e => {
   const k = e.target.closest('#idKb [data-k]');
-  if(k){ const n=+k.dataset.k; idKeys.has(n)?idKeys.delete(n):idKeys.add(n); renderIdKeyboard(); if(idKeys.has(n)) { const ac=audio(); synthNote(n, ac.currentTime+0.01, 0.6, 0.8); } return; }
-  if(e.target.id==='idPlay'){ const ac=audio(); [...idKeys].forEach(n=>synthNote(n, ac.currentTime+0.02, 1.4, 0.7)); midiChord([...idKeys], 1400); return; }
+  if(k){ const n=+k.dataset.k; idKeys.has(n)?idKeys.delete(n):idKeys.add(n); renderIdKeyboard(); if(idKeys.has(n)) { const ac=audio(); synthNote(n, ac.currentTime+0.01, 0.6, 0.8, 'key'); } return; }
+  if(e.target.id==='idPlay'){ const ac=audio(); cutAuditions(); [...idKeys].forEach(n=>synthNote(n, ac.currentTime+0.03, 1.4, 0.7, 'aud')); midiChord([...idKeys], 1400); return; }
   if(e.target.id==='idClear'){ idKeys.clear(); renderIdKeyboard(); return; }
   const a = e.target.closest('[data-idadd]');
   if(a){ const out=$('#idOut'); const m = out._list[+a.dataset.idadd]; state.chords.push(idToChord(m, out._bass));

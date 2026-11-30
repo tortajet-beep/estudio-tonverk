@@ -858,31 +858,59 @@ function renderTvTips(fit){
    AUDIO (escucha previa)
    ===================================================== */
 let actx=null, master=null, verb=null;
+/* Cadena: voces → master → compresor suave → limitador → salida.
+   La reverb entra antes del limitador, así que nada puede pasar de 0 dBFS. */
 function audio(){
   if(actx) { if(actx.state==='suspended') actx.resume(); return actx; }
-  actx = new (window.AudioContext||window.webkitAudioContext)();
-  const comp = actx.createDynamicsCompressor(); comp.threshold.value=-14; comp.ratio.value=3;
-  master = actx.createGain(); master.gain.value = 0.5;
+  const AC = window.AudioContext||window.webkitAudioContext;
+  try { actx = new AC({latencyHint:'balanced'}); } catch(e){ actx = new AC(); }
+  const glue = actx.createDynamicsCompressor();
+  glue.threshold.value = -20; glue.knee.value = 10; glue.ratio.value = 2.5; glue.attack.value = 0.01; glue.release.value = 0.2;
+  const lim = actx.createDynamicsCompressor();
+  lim.threshold.value = -4; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = 0.001; lim.release.value = 0.12;
+  const out = actx.createGain(); out.gain.value = 0.85;
+  master = actx.createGain(); master.gain.value = 0.55;
+  // reverb ligera: impulso de 1,8 s (menos trabajo para el móvil)
   const conv = actx.createConvolver();
-  const len = actx.sampleRate*2.8, ir = actx.createBuffer(2,len,actx.sampleRate);
-  for(let ch=0;ch<2;ch++){ const d=ir.getChannelData(ch); for(let i=0;i<len;i++) d[i]=(Math.random()*2-1)*Math.pow(1-i/len,3); }
+  const len = Math.floor(actx.sampleRate*1.8), ir = actx.createBuffer(2,len,actx.sampleRate);
+  for(let c=0;c<2;c++){ const d=ir.getChannelData(c); for(let i=0;i<len;i++) d[i]=(Math.random()*2-1)*Math.pow(1-i/len,3); }
   conv.buffer = ir;
-  verb = actx.createGain(); verb.gain.value = 0.28;
-  master.connect(comp); verb.connect(conv); conv.connect(comp); comp.connect(actx.destination);
+  verb = actx.createGain(); verb.gain.value = 0.22;
+  master.connect(glue); verb.connect(conv); conv.connect(glue);
+  glue.connect(lim); lim.connect(out); out.connect(actx.destination);
   return actx;
 }
 const mtof = n => 440*Math.pow(2,(n-69)/12);
 let liveVoices = [];
-function synthNote(n, t, dur, vel=0.8){
-  const ac = audio(), timbre = $('#timbre').value;
+/* registro de notas para robar voces y cortar las escuchas anteriores */
+const MAX_NOTES = 24;
+let notesOn = [];
+function fadeNote(e, t){
+  try{
+    e.out.gain.cancelScheduledValues(t);
+    e.out.gain.setValueAtTime(e.out.gain.value, t);
+    e.out.gain.linearRampToValueAtTime(0, t+0.05);
+    e.oscs.forEach(o => { try{ o.stop(t+0.08); }catch(_){} });
+  }catch(_){}
+  e.end = t + 0.08;
+}
+function synthNote(n, t, dur, vel=0.8, tag){
+  const ac = audio(), timbre = $('#timbre').value, now = ac.currentTime;
+  notesOn = notesOn.filter(e => e.end > now);
+  // robo de voces: apaga la nota más antigua que ya esté sonando
+  while(notesOn.length >= MAX_NOTES){
+    const i = notesOn.findIndex(e => e.start <= now + 0.01);
+    if(i < 0) break;
+    fadeNote(notesOn[i], now); notesOn.splice(i,1);
+  }
   const g = ac.createGain(), f = ac.createBiquadFilter(); f.type='lowpass';
-  const out = ac.createGain(); out.gain.value = 0.11*vel;
+  const out = ac.createGain(); out.gain.value = (timbre==='pad' ? 0.05 : 0.08)*vel;
   const oscs = [];
   if(timbre==='pad'){
     [-7,7].forEach(dt => { const o=ac.createOscillator(); o.type='sawtooth'; o.frequency.value=mtof(n); o.detune.value=dt; o.connect(f); oscs.push(o); });
     f.frequency.setValueAtTime(700,t); f.frequency.linearRampToValueAtTime(2400, t+Math.min(1.2,dur*0.6));
     g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(1,t+0.25); g.gain.setValueAtTime(1,t+dur);
-    g.gain.linearRampToValueAtTime(0,t+dur+0.6);
+    g.gain.linearRampToValueAtTime(0,t+dur+0.5);
   } else {
     const o1=ac.createOscillator(); o1.type='sine'; o1.frequency.value=mtof(n);
     const o2=ac.createOscillator(); o2.type='triangle'; o2.frequency.value=mtof(n)*2; const g2=ac.createGain(); g2.gain.value=0.25;
@@ -892,12 +920,22 @@ function synthNote(n, t, dur, vel=0.8){
     g.gain.setTargetAtTime(0.35,t+0.01,0.5); g.gain.setValueAtTime(0.35,t+dur); g.gain.linearRampToValueAtTime(0,t+dur+0.35);
   }
   f.connect(g); g.connect(out); out.connect(master); out.connect(verb);
-  oscs.forEach(o => { o.start(t); o.stop(t+dur+0.8); });
+  oscs.forEach(o => { o.start(t); o.stop(t+dur+0.6); });
   liveVoices.push(...oscs);
+  const e = {out, oscs, start:t, end:t+dur+0.6, tag};
+  notesOn.push(e);
+  return e;
+}
+/* una escucha corta la anterior en lugar de sumarse */
+function cutAuditions(){
+  if(!actx) return;
+  const now = actx.currentTime;
+  notesOn.forEach(e => { if(e.tag==='aud' && e.end > now) fadeNote(e, now); });
 }
 function auditionChord(notes){
-  const ac = audio(), t = ac.currentTime+0.02;
-  notes.forEach((n,i) => synthNote(n, t, 1.4, i===0?0.9:0.7));
+  const ac = audio(); cutAuditions();
+  const t = ac.currentTime+0.03;
+  notes.forEach((n,i) => synthNote(n, t, 1.4, i===0?0.9:0.7, 'aud'));
   midiChord(notes, 1400);
 }
 
