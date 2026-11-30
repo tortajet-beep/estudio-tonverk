@@ -357,10 +357,21 @@ function genMelody(){
   }
   return ev.filter(e => e.start < L);
 }
-function genDrums(){
-  const L = loopBeats(), ev = [], g = T.drums.grid;
+/* trig conditions (manual 10.10.2): A:B cuenta ciclos de la pista; aquí la pista de batería es de 16 pasos = 1 compás */
+const CONDS = ['1:2','2:2','1:4','2:4','3:4','4:4','1:8','8:8','!1:2','!4:4','1ST','!1ST','FILL','!FILL'];
+const condLabel = c => c ? c.replace(/^!/, '¬') : '';
+function condMet(c, barIdx){
+  if(!c) return true;
+  const neg = c[0]==='!', k = neg ? c.slice(1) : c; let ok;
+  if(k==='FILL') ok = !!TL.fill; else if(k==='1ST') ok = barIdx===0;
+  else { const [a,b] = k.split(':').map(Number); ok = (barIdx % b) === a-1; }
+  return neg ? !ok : ok;
+}
+function genDrums(barOffset=0){
+  const L = loopBeats(), ev = [], g = T.drums.grid, cond = T.drums.cond || {};
   for(let bar=0; bar*4 < L; bar++) DRUMS.forEach(d => g[d].forEach((v,s) => {
     if(!v) return; const beat = bar*4 + s/4; if(beat >= L) return;
+    if(!condMet(cond[d] && cond[d][s], barOffset + bar)) return;
     ev.push({part:'drums', d, start:beat, len:0.2, vel: v===2 ? 127 : (d==='ch'||d==='p') ? 78 : 100});
   }));
   return ev;
@@ -370,14 +381,14 @@ function applySwing(ev){
   return ev.map(e => { const st = e.start*4; const r = Math.round(st);
     if(Math.abs(st-r) < 1e-6 && r%2===1) return {...e, start: e.start + (sw-50)/100*0.5}; return e; });
 }
-function buildAll(){
+function buildAll(barOffset=0){
   if(!state.chords.length) return [];
   const voices = voiceAll();
   let ev = [];
   if(T.chords.on) ev = ev.concat(genChords(voices));
   if(T.bass.on)   ev = ev.concat(genBass());
   if(T.mel.on)    ev = ev.concat(genMelody());
-  if(T.drums.on)  ev = ev.concat(genDrums());
+  if(T.drums.on)  ev = ev.concat(genDrums(barOffset));
   return applySwing(ev).sort((a,b)=>a.start-b.start);
 }
 
@@ -430,12 +441,13 @@ function playEvent(e, t, spb){
 }
 
 /* ---------- transporte del taller ---------- */
-const TL = {timer:null, next:0, loops:[]};
+const TL = {timer:null, next:0, loops:[], bar:0, fill:false};
 const _stopAll = stopAll;
 stopAll = function(){ if(TL.timer){ clearInterval(TL.timer); TL.timer=null; } TL.loops=[]; _stopAll(); setPlayBtn(); };
 function setPlayBtn(){ const b=$('#tlPlay'); if(b) b.textContent = TL.timer ? '■ Parar' : '▶ Loop'; }
 function scheduleLoop(t0){
-  const ev = buildAll(), spb = 60/bpm(), len = loopBeats()*spb;
+  const ev = buildAll(TL.bar), spb = 60/bpm(), len = loopBeats()*spb;
+  TL.bar += Math.ceil(loopBeats()/4);
   ev.forEach(e => playEvent(e, t0 + e.start*spb, spb));
   TL.loops.push([t0, len]); if(TL.loops.length>4) TL.loops.shift();
   return len;
@@ -449,7 +461,7 @@ function tlTick(){
 function tlPlay(){
   if(TL.timer){ stopAll(); return; }
   if(!state.chords.length){ alert('Primero elige o crea una progresión en Armonía.'); return; }
-  stopAll(); const ac = audio(); TL.next = ac.currentTime + 0.12;
+  stopAll(); const ac = audio(); TL.next = ac.currentTime + 0.12; TL.bar = 0;
   TL.timer = setInterval(tlTick, 60); tlTick(); setPlayBtn(); requestAnimationFrame(drawRoll);
 }
 
@@ -467,8 +479,14 @@ function sendPart(part){
 }
 
 /* ---------- exportar MIDI multipista ---------- */
+function hasConds(){ const c = T.drums.cond||{}; return T.drums.on && DRUMS.some(d => (c[d]||[]).some(Boolean)); }
 function exportMultiMidi(){
-  const ev = buildAll(); if(!ev.length) return;
+  if(!state.chords.length) return;
+  const L = loopBeats(), barsPerLoop = Math.ceil(L/4);
+  const reps = hasConds() ? Math.max(1, Math.ceil(8 / barsPerLoop)) : 1;
+  let ev = [];
+  for(let r=0; r<reps; r++) ev = ev.concat(buildAll(r*barsPerLoop).map(e => ({...e, start: e.start + r*L})));
+  if(!ev.length) return;
   const PPQ = 480, tempo = Math.round(60000000/bpm());
   const txt = s => [...new TextEncoder().encode(s)].slice(0,60);
   const trk = body => { const L=body.length; return [0x4d,0x54,0x72,0x6b,(L>>>24)&255,(L>>16)&255,(L>>8)&255,L&255,...body]; };
@@ -573,14 +591,34 @@ function renderTallerUI(){
        <label class="f">Volumen <input type="range" min="0" max="1" step="0.05" data-k="drums.vol" value="${T.drums.vol}"></label>
        <button class="b sm" data-send="drums">→ Tonverk</button>
      </div>
+     <div class="row" style="margin-top:8px"><button class="b sm" id="autoVar">✨ Variaciones automáticas</button><button class="b sm" id="condMode">Editar condiciones</button><button class="b sm" id="fillBtn">FILL</button><button class="b sm" id="clearCond">Quitar condiciones</button></div>
      <div class="dgrid" id="dGrid"></div>
+     <p class="small muted">Las <b>trig conditions</b> hacen que el patrón cambie solo: <span class="kbd">1:2</span> suena en los compases impares, <span class="kbd">4:4</span> uno de cada cuatro, <span class="kbd">8:8</span> el último de cada ocho, <span class="kbd">¬</span> invierte la condición, <span class="kbd">FILL</span> solo con el botón FILL. En «Editar condiciones», toca un paso activo para recorrerlas. En el Tonverk: en GRID RECORDING mantén pulsado el trig y elige <b>COND</b> con el knob H (TRIG PAGE 1, manual 10.10.2). Para que A:B cuente compases como aquí, pon la pista de batería a 16 pasos (PAGE SETUP en PER TRACK, 10.9.2). El MIDI multipista exporta 8 compases para que se oigan las variaciones.</p>
      <p class="small muted">Toca una celda: apagada → normal → acento. En el Tonverk, una pista con la máquina <b>Subtracks</b> recibe los 8 sonidos por las notas 60, 62, 64, 65, 67, 69, 71 y 72 (manual 8.4). Así puedes enviar todo el patrón de una vez en LIVE RECORDING.</p></div>`;
   renderDrumGrid();
 }
+let condMode = false;
 function renderDrumGrid(){
   const g = $('#dGrid'); if(!g) return;
-  g.innerHTML = DRUMS.map(d => `<div class="drow"><span class="dl">${DRUM_NAMES[d]}</span>${T.drums.grid[d].map((v,s) =>
-    `<button class="dc ${v===2?'acc':v?'on':''} ${s%4===0?'beat':''}" data-d="${d}" data-s="${s}"></button>`).join('')}</div>`).join('');
+  const cond = T.drums.cond || {};
+  g.innerHTML = DRUMS.map(d => `<div class="drow"><span class="dl">${DRUM_NAMES[d]}</span>${T.drums.grid[d].map((v,s) => { const c = cond[d] && cond[d][s];
+    return `<button class="dc ${v===2?'acc':v?'on':''} ${s%4===0?'beat':''} ${c?'cond':''}" data-d="${d}" data-s="${s}" title="${c?'Condición '+condLabel(c):''}">${c?`<i>${condLabel(c)}</i>`:''}</button>`; }).join('')}</div>`).join('');
+  const b = $('#condMode'); if(b){ b.classList.toggle('pri', condMode); b.textContent = condMode ? 'Editando condiciones' : 'Editar condiciones'; }
+  const f = $('#fillBtn'); if(f) f.classList.toggle('pri', TL.fill);
+}
+/* variaciones automáticas: añade trigs condicionados sin tocar el patrón base */
+function autoVariations(){
+  const g = T.drums.grid, c = T.drums.cond = {k:Array(16).fill(null), c:Array(16).fill(null), ch:Array(16).fill(null), oh:Array(16).fill(null), p:Array(16).fill(null)};
+  const add = (d, s, cond, v=1) => { if(!g[d][s]){ g[d][s] = v; c[d][s] = cond; } };
+  const sparse = g.k.filter(Boolean).length <= 3;
+  add('k', 14, '4:4');                       // bombo fantasma cada 4 compases
+  if(!sparse) add('k', 10, '8:8');
+  add('oh', 15, '2:2');                      // hat abierto que respira cada 2
+  add('p', 3, '1:2'); add('p', 11, '2:2');   // pregunta‑respuesta de percusión
+  [12,13,14,15].forEach((s,i) => add('c', s, '8:8', i===3?2:1));   // redoble cada 8 compases
+  if(g.ch.filter(Boolean).length > 8) { const s = g.ch.findIndex((v,i)=>v && i%4===2 && !c.ch[i]); if(s>=0) c.ch[s] = '!4:4'; }   // hueco cada 4
+  [13,14,15].forEach(s => add('ch', s, 'FILL', 2));                 // relleno manual con FILL
+  saveT(); renderDrumGrid(); tallerRefresh();
 }
 function renderTallerInfo(){
   const el = $('#tlInfo'); if(!el) return;
@@ -600,13 +638,23 @@ document.addEventListener('input', e => {
 });
 document.addEventListener('change', e => {
   if(e.target.dataset && e.target.dataset.on){ T[e.target.dataset.on].on = e.target.checked; saveT(); tallerRefresh(); }
-  if(e.target.id==='drStyle'){ T.drums.style = e.target.value; T.drums.grid = deep(pickGrid(e.target.value)); saveT(); renderDrumGrid(); tallerRefresh(); }
+  if(e.target.id==='drStyle'){ T.drums.style = e.target.value; T.drums.grid = deep(pickGrid(e.target.value)); T.drums.cond = {}; saveT(); renderDrumGrid(); tallerRefresh(); }
   if(e.target.id==='tlSwing'){ T.swing = +e.target.value; saveT(); tallerRefresh(); }
 });
 document.addEventListener('click', e => {
   const c = e.target.closest('.dc');
-  if(c){ const d=c.dataset.d, s=+c.dataset.s; T.drums.grid[d][s] = (T.drums.grid[d][s]+1)%3; saveT(); renderDrumGrid(); tallerRefresh();
+  if(c && condMode){ const d=c.dataset.d, s=+c.dataset.s; if(!T.drums.grid[d][s]) return;
+    T.drums.cond = T.drums.cond || {}; T.drums.cond[d] = T.drums.cond[d] || Array(16).fill(null);
+    const cur = T.drums.cond[d][s], i = CONDS.indexOf(cur); T.drums.cond[d][s] = i+1 < CONDS.length ? CONDS[i+1] : null;
+    saveT(); renderDrumGrid(); tallerRefresh(); return; }
+  if(c){ const d=c.dataset.d, s=+c.dataset.s; T.drums.grid[d][s] = (T.drums.grid[d][s]+1)%3;
+    if(!T.drums.grid[d][s] && T.drums.cond && T.drums.cond[d]) T.drums.cond[d][s] = null;
+    saveT(); renderDrumGrid(); tallerRefresh();
     if(T.drums.grid[d][s]) drumHit(d, audio().currentTime+0.01, T.drums.grid[d][s]===2?127:100, T.drums.vol); return; }
+  if(e.target.id==='condMode'){ condMode = !condMode; renderDrumGrid(); return; }
+  if(e.target.id==='autoVar'){ autoVariations(); return; }
+  if(e.target.id==='clearCond'){ T.drums.cond = {}; saveT(); renderDrumGrid(); tallerRefresh(); return; }
+  if(e.target.id==='fillBtn'){ TL.fill = !TL.fill; renderDrumGrid(); return; }
   if(e.target.id==='melNew'){ T.mel.seed = Math.floor(Math.random()*99999); saveT(); $('#melSeed').textContent = T.mel.seed; tallerRefresh(); return; }
   if(e.target.id==='tlPlay'){ tlPlay(); return; }
   if(e.target.id==='tlMidi'){ exportMultiMidi(); return; }
@@ -653,6 +701,7 @@ function renderArr(){
         <input data-a="name" data-i="${i}" value="${esc(s.name)}" style="flex:1;min-width:120px">
         <button class="b sm" data-a="bars-" data-i="${i}">−</button><span style="min-width:62px;text-align:center"><b>${s.bars}</b> comp.</span><button class="b sm" data-a="bars+" data-i="${i}">+</button>
         <label class="f">Energía <select data-a="e" data-i="${i}">${[1,2,3,4,5].map(v=>`<option ${v===s.e?'selected':''}>${v}</option>`).join('')}</select></label>
+        <label class="f">Transp. <select data-a="t" data-i="${i}">${[-2,-1,0,1,2,3,5,7].map(v=>`<option value="${v}" ${v===(s.t||0)?'selected':''}>${v>0?'+':''}${v}</option>`).join('')}</select></label>
         <button class="b sm" data-a="up" data-i="${i}" title="Subir">↑</button><button class="b sm" data-a="del" data-i="${i}" title="Quitar">×</button>
       </div>
       <div class="chips" style="margin-top:6px">${EL.map(([k,l]) => `<label><input type="checkbox" data-a="el" data-el="${k}" data-i="${i}" ${s.els.includes(k)?'checked':''}>${l}</label>`).join('')}</div>
@@ -662,17 +711,17 @@ function renderArr(){
   // Song mode
   const pb = ARR.patBars, steps = pb*16, rows = [], ptn = {}; let next = 0;
   ARR.s.forEach(s => {
-    const key = s.name.replace(/\s*\d+$/,'').trim().toLowerCase() + '|' + s.els.split('').sort().join('');
+    const key = s.name.replace(/\s*\d+$/,'').trim().toLowerCase() + '|' + s.els.split('').sort().join('') + '|' + (s.t||0);
     if(!(key in ptn)) ptn[key] = next++;
     const id = ptn[key], bank = 'ABCDEFGH'[Math.floor(id/16)] || 'H', num = String(id%16+1).padStart(2,'0');
     const muted = EL.filter(([k]) => !s.els.includes(k)).flatMap(([k]) => EL_TRACKS[k]);
     const full = Math.floor(s.bars/pb), rest = s.bars - full*pb;
-    rows.push({label:s.name, p:bank+num, count:full, len:steps, muted});
-    if(rest) rows.push({label:s.name+' (resto)', p:bank+num, count:1, len:rest*16, muted});
+    rows.push({label:s.name, p:bank+num, count:full, len:steps, muted, t:s.t||0});
+    if(rest) rows.push({label:s.name+' (resto)', p:bank+num, count:1, len:rest*16, muted, t:s.t||0});
   });
-  $('#songRows').innerHTML = `<thead><tr><th>Fila</th><th>LABEL</th><th>PTN</th><th>Repeticiones</th><th>ROW LENGTH</th><th>ROW MUTE</th></tr></thead><tbody>` +
-    rows.filter(r=>r.count>0).map((r,i) => `<tr><td>${String(i+1).padStart(2,'0')}</td><td>${esc(r.label)}</td><td class="kbd">${r.p}</td><td class="num">${r.count}</td><td class="num">${r.len}</td><td>${r.muted.join(' ')||'—'}</td></tr>`).join('') +
-    `<tr><td>END</td><td colspan="5" class="muted">STOP o LOOP</td></tr></tbody>`;
+  $('#songRows').innerHTML = `<thead><tr><th>Fila</th><th>LABEL</th><th>PTN</th><th>Repeticiones</th><th>ROW LENGTH</th><th>ROW MUTE</th><th>Transp.</th></tr></thead><tbody>` +
+    rows.filter(r=>r.count>0).map((r,i) => `<tr><td>${String(i+1).padStart(2,'0')}</td><td>${esc(r.label)}</td><td class="kbd">${r.p}</td><td class="num">${r.count}</td><td class="num">${r.len}</td><td>${r.muted.join(' ')||'—'}</td><td>${r.t ? `<span class="kbd">[PTN]+[${r.t>0?'+':'−'}]</span> ×${Math.abs(r.t)}` : '—'}</td></tr>`).join('') +
+    `<tr><td>END</td><td colspan="6" class="muted">STOP o LOOP</td></tr></tbody>`;
   $('#arrPtnCount').textContent = next + ' patrones distintos';
 }
 document.addEventListener('input', e => {
@@ -691,6 +740,7 @@ document.addEventListener('change', e => {
   if(e.target.id==='arrPatBars'){ ARR.patBars = +e.target.value; saveArr(); renderArr(); return; }
   const i = +e.target.dataset.i;
   if(a==='e'){ ARR.s[i].e = +e.target.value; saveArr(); renderArr(); }
+  if(a==='t'){ ARR.s[i].t = +e.target.value; saveArr(); renderArr(); }
   if(a==='el'){ const k = e.target.dataset.el; ARR.s[i].els = e.target.checked ? ARR.s[i].els + k : ARR.s[i].els.replace(k,''); saveArr(); renderArr(); }
 });
 document.addEventListener('click', e => {
@@ -738,13 +788,203 @@ document.addEventListener('click', e => {
   if(d && confirm('¿Borrar este proyecto?')){ projects = projects.filter(x=>x.id!==d); store.set('projects', projects); renderProjects(); }
 });
 
+/* =====================================================================
+   ARMONÍA · MODULACIÓN
+   ===================================================================== */
+const MOD_TARGETS = [[1,'Medio tono arriba (clásico del último drop)'],[2,'Un tono arriba'],[3,'Tercera menor arriba'],[4,'Tercera mayor arriba (mediante)'],[5,'Cuarta arriba'],[7,'Quinta arriba (dominante)'],[-1,'Medio tono abajo'],[-2,'Un tono abajo']];
+const MOD_TECH = {dom:'Dominante de la nueva tonalidad', iiv:'ii – V de la nueva tonalidad', pivot:'Acorde pivote común + V7', dim:'Séptima disminuida (vii°7 de la nueva)', direct:'Directa, sin preparación'};
+let MOD = Object.assign({shift:1, tech:'dom'}, store.get('mod', {}));
+const md = x => ((x%12)+12)%12;
+function modPivots(){
+  const N = md(MOD.shift), V = {d:md(N+7), q:'7', rn:'V7 → nueva', k:N};
+  if(MOD.tech==='direct') return {chords:[], note:'Cambio directo: funciona sobre todo en el drop, con un golpe o un silencio justo antes.'};
+  if(MOD.tech==='dom') return {chords:[V], note:'La dominante de la nueva tonalidad «la anuncia»: la forma más clara.'};
+  if(MOD.tech==='dim') return {chords:[{d:md(N+11), q:'dim7', rn:'vii°7 → nueva', k:N}], note:'El acorde disminuido es ambiguo y puede resolver a casi cualquier sitio: ideal para modulaciones lejanas.'};
+  if(MOD.tech==='iiv') return {chords:[state.mode==='m' ? {d:md(N+2), q:'hdim7', rn:'iiø7 (nueva)', k:N} : {d:md(N+2), q:'m7', rn:'ii7 (nueva)', k:N}, V], note:'Dos acordes de preparación: suave y elegante.'};
+  // pivote común
+  const sc = state.mode==='m' ? [0,2,3,5,7,8,10] : [0,2,4,5,7,9,11];
+  const newSet = new Set(sc.map(x => md(x+N))), cands = [];
+  for(let deg=0; deg<7; deg++){
+    const r = sc[deg], t = sc[(deg+2)%7], f = sc[(deg+4)%7];
+    const i3 = md(t-r), i5 = md(f-r), q = i3===4 && i5===7 ? 'M' : i3===3 && i5===7 ? 'm' : i3===3 && i5===6 ? 'dim' : null;
+    if(!q || q==='dim') continue;
+    if([r,t,f].every(x => newSet.has(x))) cands.push({d:r, q, fn: md(r-N)});
+  }
+  const pref = [5,2,9,3,8,0,10,4];
+  const rk = x => { const i = pref.indexOf(x.fn); return i<0 ? 99 : i; };
+  cands.sort((a,b) => rk(a) - rk(b));
+  if(!cands.length) return {chords:[V], note:'No hay ningún acorde común entre las dos tonalidades: uso la dominante.'};
+  const c = cands[0];
+  return {chords:[{d:c.d, q:c.q, rn:`${rnFor(c.d,c.q)} = ${rnFor(c.fn,c.q)} nueva`}, V], note:`El acorde pivote pertenece a las dos tonalidades: en la antigua es ${rnFor(c.d,c.q)} y en la nueva ${rnFor(c.fn,c.q)}. La modulación pasa casi sin notarse.`};
+}
+const shiftChord = (c, N, tag=true) => ({...c, k: md((c.k||0)+N), d:md(c.d+N), b: c.b!=null ? md(c.b+N) : undefined, rn: tag ? c.rn.replace(/ \(\+?-?\d+\)$/,'') + ` (${MOD.shift>0?'+':''}${MOD.shift})` : c.rn});
+function renderMod(){
+  const box = $('#modCard'); if(!box) return;
+  const N = md(MOD.shift), nk = md(state.key+N), piv = modPivots();
+  box.innerHTML = `<h3 style="margin-top:0">Modulación (cambio de tonalidad)</h3>
+    <div class="row">
+      <label class="f">Destino <select id="modShift">${MOD_TARGETS.map(([v,l]) => `<option value="${v}" ${v===MOD.shift?'selected':''}>${l}</option>`).join('')}</select></label>
+      <label class="f">Técnica <select id="modTech">${Object.entries(MOD_TECH).map(([k,l]) => `<option value="${k}" ${k===MOD.tech?'selected':''}>${l}</option>`).join('')}</select></label>
+    </div>
+    <p>De <b>${KEYNAMES[state.key]} ${state.mode==='m'?'menor':'mayor'}</b> a <b>${KEYNAMES[nk]} ${state.mode==='m'?'menor':'mayor'}</b> · Camelot ${camelot(state.key,state.mode)} → ${camelot(nk,state.mode)}
+      ${piv.chords.length ? ' · puente: ' + piv.chords.map(c => `<span class="kbd">${esc(chordName(c))}</span>`).join(' → ') : ''}</p>
+    <p class="small muted">${esc(piv.note)}</p>
+    <div class="row">
+      <button class="b sm" id="modListen">▶ Escuchar la transición</button>
+      <button class="b sm pri" id="modApply">Añadir puente + segunda vuelta modulada</button>
+      <button class="b sm" id="modBridge">Solo añadir el puente</button>
+      <button class="b sm" id="modGo">Pasar a ${KEYNAMES[nk]}</button>
+    </div>
+    <p class="small"><span class="pill">Tonverk</span> Copia el patrón del drop y aplícale <b>PATTERN TRANSPOSE</b>: mantén <span class="kbd">[PTN]</span> y pulsa <span class="kbd">[+]</span>/<span class="kbd">[−]</span> ${Math.abs(MOD.shift)} ${Math.abs(MOD.shift)===1?'vez':'veces'} (no destructivo, manual 10.10.8). Si algún sonido de batería es afinado, transporta solo las pistas melódicas con <span class="kbd">[TRK]</span> + <span class="kbd">[+]</span>/<span class="kbd">[−]</span> (10.10.7). Los acordes puente van en un patrón corto (1–2 compases) justo antes, en el Song mode. En <b>Estructura</b> puedes marcar la sección transportada.</p>`;
+}
+document.addEventListener('change', e => {
+  if(e.target.id==='modShift'){ MOD.shift = +e.target.value; store.set('mod', MOD); renderMod(); }
+  if(e.target.id==='modTech'){ MOD.tech = e.target.value; store.set('mod', MOD); renderMod(); }
+});
+document.addEventListener('click', e => {
+  const id = e.target.id; if(!/^mod(Listen|Apply|Bridge|Go)$/.test(id)) return;
+  const N = md(MOD.shift), piv = modPivots().chords;
+  if(id==='modListen'){ auditionList([...state.chords.slice(-2), ...piv, ...state.chords.slice(0,2).map(c => shiftChord(c,N))]); return; }
+  if(id==='modApply'){ const base = state.chords.slice(); state.chords = [...base, ...deep(piv), ...base.map(c => shiftChord(c,N))]; }
+  if(id==='modBridge'){ state.chords = [...state.chords, ...deep(piv)]; }
+  if(id==='modGo'){ state.key = md(state.key+N); keyEl.value = state.key; store.set('key', state.key); renderPalette(); renderKickTune(); }
+  if(id!=='modGo' && !state.title.endsWith('(editada)')) state.title += ' (editada)';
+  renderChords();
+});
+
+/* =====================================================================
+   TALLER · BUILD‑UP Y FILLS
+   ===================================================================== */
+let BU = Object.assign({bars:8, roll:true, rollInst:'c', riser:true, sweep:true, kickCut:true, gap:true, impact:true}, store.get('build', {}));
+const saveBU = () => store.set('build', BU);
+function buildEvents(){
+  const bars = BU.bars, end = bars*4, ev = [];
+  const gapStart = BU.gap ? end-1 : end;
+  // bombo en negras; se corta al final
+  const cutFrom = BU.kickCut ? (bars>=8 ? end-8 : end-4) : end;
+  for(let b=0; b<Math.min(cutFrom, gapStart); b++) ev.push({part:'drums', d:'k', start:b, len:0.2, vel:110});
+  // redoble acelerado
+  if(BU.roll){
+    let t = 0;
+    while(t < gapStart - 1e-6){
+      const f = t/end, lastBar = t >= end-4;
+      let step = f < 0.5 ? 1 : f < 0.75 ? 0.5 : f < 0.875 ? 0.25 : 0.125;
+      if(bars<=4 && lastBar && t >= end-2) step = 0.125;
+      ev.push({part:'drums', d:BU.rollInst, start:t, len:0.1, vel: Math.round(60 + 67*(t/end))});
+      t += step;
+    }
+  }
+  return {ev, end, gapStart};
+}
+function buildSegments(){
+  const bars = BU.bars, end = bars*4, segs = [];
+  let prev = null;
+  for(let b=0; b<bars; b++){
+    const t = b*4, f = t/end;
+    let r = f < 0.5 ? '1/4' : f < 0.75 ? '1/8' : f < 0.875 ? '1/16' : '1/32';
+    if(prev && prev.r===r) prev.to = b+1; else { prev = {from:b+1, to:b+1, r}; segs.push(prev); }
+  }
+  return segs;
+}
+function playBuild(){
+  stopAll();
+  if(!state.chords.length){ alert('Primero elige una progresión en Armonía.'); return; }
+  const ac = audio(), spb = 60/bpm(), t0 = ac.currentTime + 0.1, {ev, end, gapStart} = buildEvents();
+  ev.forEach(e => drumHit(e.d, t0 + e.start*spb, e.vel, T.drums.vol));
+  const tEnd = t0 + gapStart*spb, tDrop = t0 + end*spb;
+  // riser de ruido + tono ascendente
+  if(BU.riser){
+    const src = ac.createBufferSource(); src.buffer = noise(); src.loop = true;
+    const f = ac.createBiquadFilter(); f.type='bandpass'; f.Q.value=2.5; f.frequency.setValueAtTime(300, t0); f.frequency.exponentialRampToValueAtTime(9000, tEnd);
+    const g = ac.createGain(); g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.35, tEnd); g.gain.setValueAtTime(0, tEnd+0.01);
+    src.connect(f); f.connect(g); g.connect(master); g.connect(verb); src.start(t0); src.stop(tEnd+0.05); liveVoices.push(src);
+    const o = ac.createOscillator(), og = ac.createGain(); o.type='sawtooth'; o.frequency.setValueAtTime(110, t0); o.frequency.exponentialRampToValueAtTime(880, tEnd);
+    og.gain.setValueAtTime(0.0001, t0); og.gain.exponentialRampToValueAtTime(0.05, tEnd); og.gain.setValueAtTime(0, tEnd+0.01);
+    const of = ac.createBiquadFilter(); of.type='lowpass'; of.frequency.value=3000; o.connect(of); of.connect(og); og.connect(master); o.start(t0); o.stop(tEnd+0.05); liveVoices.push(o);
+  }
+  // acordes a través de un filtro que se abre
+  if(BU.sweep){
+    const lp = ac.createBiquadFilter(); lp.type='lowpass'; lp.Q.value=6; lp.frequency.setValueAtTime(180, t0); lp.frequency.exponentialRampToValueAtTime(7000, tEnd);
+    const bus = ac.createGain(); bus.gain.value = 0.9; lp.connect(bus); bus.connect(master); bus.connect(verb);
+    const voices = voiceAll(), B = bpc();
+    for(let beat=0; beat < gapStart; beat += B){
+      const i = Math.floor(beat/B) % state.chords.length, dur = Math.min(B, gapStart-beat)*spb;
+      voices[i].upper.forEach(n => [-8,8].forEach(dt => {
+        const o = ac.createOscillator(), g = ac.createGain(); o.type='sawtooth'; o.frequency.value = mtof(n); o.detune.value = dt;
+        const t = t0 + beat*spb; g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(0.035,t+0.05); g.gain.setValueAtTime(0.035,t+dur-0.03); g.gain.linearRampToValueAtTime(0,t+dur);
+        o.connect(g); g.connect(lp); o.start(t); o.stop(t+dur+0.02); liveVoices.push(o);
+      }));
+    }
+  }
+  // impacto en el drop
+  if(BU.impact){
+    drumHit('k', tDrop, 127, T.drums.vol);
+    const src = ac.createBufferSource(); src.buffer = noise(); const hp = ac.createBiquadFilter(); hp.type='highpass'; hp.frequency.value=3000;
+    const g = ac.createGain(); g.gain.setValueAtTime(0.5, tDrop); g.gain.exponentialRampToValueAtTime(0.001, tDrop+2.2);
+    src.connect(hp); hp.connect(g); g.connect(master); g.connect(verb); src.start(tDrop); src.stop(tDrop+2.3); liveVoices.push(src);
+    const o = ac.createOscillator(), og = ac.createGain(); o.frequency.setValueAtTime(90, tDrop); o.frequency.exponentialRampToValueAtTime(30, tDrop+1.2);
+    og.gain.setValueAtTime(0.6, tDrop); og.gain.exponentialRampToValueAtTime(0.001, tDrop+1.4); o.connect(og); og.connect(master); o.start(tDrop); o.stop(tDrop+1.5); liveVoices.push(o);
+  }
+  // dos compases del drop con el loop completo
+  buildAll(0).filter(e => e.start < 8).forEach(e => playEvent(e, tDrop + e.start*spb, spb));
+}
+function exportBuildMidi(){
+  const {ev} = buildEvents(), PPQ = 480, tempo = Math.round(60000000/bpm()), map = DRUM_MAP[T.drums.map];
+  const txt = s => [...new TextEncoder().encode(s)];
+  const trk = body => { const L=body.length; return [0x4d,0x54,0x72,0x6b,(L>>>24)&255,(L>>16)&255,(L>>8)&255,L&255,...body]; };
+  const msgs = []; ev.forEach(e => { const on=Math.round(e.start*PPQ), off=Math.round((e.start+e.len)*PPQ); msgs.push([on,1,[0x99,map[e.d],e.vel]]); msgs.push([off,0,[0x89,map[e.d],0]]); });
+  msgs.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
+  const nm = txt('Build-up ' + BU.bars + ' compases');
+  const body = [0,0xFF,0x03,nm.length,...nm, 0,0xFF,0x51,3,(tempo>>16)&255,(tempo>>8)&255,tempo&255]; let last = 0;
+  msgs.forEach(([t,,m]) => { body.push(...vlq(t-last), ...m); last=t; }); body.push(0,0xFF,0x2F,0);
+  const blob = new Blob([new Uint8Array([0x4d,0x54,0x68,0x64,0,0,0,6,0,0,0,1,(PPQ>>8)&255,PPQ&255, ...trk(body)])], {type:'audio/midi'});
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `buildup_${BU.bars}compases_${bpm()}bpm.mid`; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+}
+function renderBuild(){
+  const box = $('#buildCard'); if(!box) return;
+  const steps = BU.bars*16, secs = BU.bars*240/bpm(), segs = buildSegments();
+  const last = state.chords[state.chords.length-1];
+  const harmTip = last && (last.q==='7'||last.q==='7b9'||Q[last.q].aug6||last.q==='dim7') ? `Tu progresión termina en <b>${esc(last.rn)}</b>: la tensión armónica se suma a la rítmica. Perfecto.` :
+    `Consejo armónico: termina el build‑up en una dominante (V7, V7♭9) o en una Ger+6 para que la tensión resuelva en el drop. Usa ⇄ en el último acorde de Armonía.`;
+  box.innerHTML = `<h3 style="margin-top:0">Build‑up y fills</h3>
+   <div class="row">
+     <label class="f">Duración <select id="buBars">${[4,8,16].map(b=>`<option value="${b}" ${b===BU.bars?'selected':''}>${b} compases</option>`).join('')}</select></label>
+     <label class="f">Redoble con <select id="buInst"><option value="c" ${BU.rollInst==='c'?'selected':''}>Clap</option><option value="p" ${BU.rollInst==='p'?'selected':''}>Perc / caja</option><option value="ch" ${BU.rollInst==='ch'?'selected':''}>Hat</option></select></label>
+   </div>
+   <div class="chips" style="margin-top:8px">
+     ${[['roll','Redoble acelerado'],['riser','Riser de ruido'],['sweep','Filtro que se abre en los acordes'],['kickCut','Quitar bombo al final'],['gap','Silencio en el último tiempo'],['impact','Impacto en el drop']].map(([k,l]) => `<label><input type="checkbox" data-bu="${k}" ${BU[k]?'checked':''}>${l}</label>`).join('')}
+   </div>
+   <div class="row" style="margin-top:8px"><button class="b pri sm" id="buPlay">▶ Escuchar build‑up + drop</button><button class="b sm" id="buMidi">⬇ MIDI del redoble</button></div>
+   <p class="small">${harmTip}</p>
+   <h3>Receta para el Tonverk <span class="muted small">(${BU.bars} compases · ${fmt(secs,1)} s)</span></h3>
+   <ol class="small">
+     <li>Patrón de build‑up con LENGTH <b>${steps}</b> pasos (<span class="kbd">[FUNC]+[PAGE]</span>)${steps>256?' — supera 256: haz dos patrones de '+steps/2:''}.</li>
+     ${BU.roll ? `<li><b>Redoble</b> en la pista del ${BU.rollInst==='c'?'clap':BU.rollInst==='p'?'perc':'hat'}: un trig al principio de cada tramo con <b>RTRG ON</b>, <b>LEN</b> hasta el siguiente trig y <b>RVEL</b> positivo (p. ej. +63) para que crezca (TRIG PAGE 1, 12.2). Bloquea <b>RTIM</b> por tramos: ${segs.map(g => `compás ${g.from}${g.to>g.from?'–'+g.to:''}: <span class="kbd">${g.r}</span>`).join(' · ')}.</li>`:''}
+     ${BU.riser ? `<li><b>Riser</b>: en una pista con ruido o un pad, un VOICE LFO con <b>WAVE</b> en rampa (unipolar), <b>MODE ONE</b> y <b>DEST</b> el cutoff del filtro; ajusta SPD/MULT para que el ciclo dure los ${BU.bars} compases (${fmt(secs,1)} s) (12.12).</li>`:''}
+     ${BU.sweep ? `<li><b>Filtro en los acordes</b>: mismo truco con el LFO, o parameter locks crecientes de cutoff en el primer paso de cada compás (10.10.1). Una alternativa es el Multimode Filter como insert del bus de música.</li>`:''}
+     ${BU.kickCut ? `<li><b>Bombo fuera</b> en los últimos ${BU.bars>=8?2:1} compases: borra esos trigs o usa una fila con ROW MUTE en el Song mode.</li>`:''}
+     ${BU.gap ? `<li><b>Silencio</b>: deja vacío el último tiempo (pasos ${steps-3}–${steps}). El hueco hace que el drop pegue más.</li>`:''}
+     ${BU.impact ? `<li><b>Impacto</b>: en el paso 1 del drop, un trig con sample de crash o impacto y mucho envío a la reverb larga.</li>`:''}
+     <li>Para rellenos sin crear otro patrón, marca esos trigs con la condición <b>FILL</b> y actívalos con <span class="kbd">[FILL]</span> (10.10.3).</li>
+   </ol>`;
+}
+document.addEventListener('change', e => {
+  if(e.target.id==='buBars'){ BU.bars = +e.target.value; saveBU(); renderBuild(); }
+  if(e.target.id==='buInst'){ BU.rollInst = e.target.value; saveBU(); renderBuild(); }
+  if(e.target.dataset && e.target.dataset.bu){ BU[e.target.dataset.bu] = e.target.checked; saveBU(); renderBuild(); }
+});
+document.addEventListener('click', e => {
+  if(e.target.id==='buPlay') playBuild();
+  if(e.target.id==='buMidi') exportBuildMidi();
+});
+
 /* ---------- enganches con el script principal ---------- */
 const _renderChords = renderChords;
-renderChords = function(){ _renderChords(); if(subIdx >= state.chords.length) subIdx = -1; renderSubs(); tallerRefresh(); };
-bpmEl.addEventListener('input', () => { tallerRefresh(); renderArr(); });
+renderChords = function(){ _renderChords(); if(subIdx >= state.chords.length) subIdx = -1; renderSubs(); renderMod(); renderBuild(); tallerRefresh(); };
+bpmEl.addEventListener('input', () => { tallerRefresh(); renderArr(); renderBuild(); });
 $('#dur').addEventListener('change', tallerRefresh);
 $('#voicing').addEventListener('change', tallerRefresh);
-keyEl.addEventListener('change', tallerRefresh);
+keyEl.addEventListener('change', () => { tallerRefresh(); renderMod(); });
 $('#nav').addEventListener('click', () => setTimeout(drawRoll, 30));
 
 // copia de seguridad: añade proyectos y arreglo al exportar del cuaderno
@@ -762,5 +1002,5 @@ $('#nImport').addEventListener('change', async e => {
 });
 
 { const t=$('#arrTpl'); Object.entries(ARR_TEMPLATES).forEach(([k,v]) => t.add(new Option(v.n,k))); t.value = ARR.tpl; $('#arrPatBars').value = ARR.patBars; }
-renderTallerUI(); renderIdKeyboard(); renderArr(); renderProjects();
+renderTallerUI(); renderIdKeyboard(); renderArr(); renderProjects(); renderMod(); renderBuild();
 renderChords();

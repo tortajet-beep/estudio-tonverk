@@ -121,6 +121,9 @@ details.ch .body{padding:0 14px 12px}
 .dc{flex:1 0 14px;height:28px;border-radius:5px;border:1px solid var(--line);background:#1b1e24;cursor:pointer;padding:0;min-width:14px}
 .dc.beat{background:#232731}
 .dc.on{background:#8a5fa3} .dc.acc{background:#c678dd}
+.dc{position:relative;overflow:hidden}
+.dc.cond{box-shadow:inset 0 0 0 2px var(--accent)}
+.dc i{position:absolute;inset:auto 0 1px 0;font-style:normal;font-size:8px;line-height:1;color:#fff;text-align:center;pointer-events:none}
 .timeline{display:flex;align-items:flex-end;gap:2px;margin-top:12px;min-height:100px}
 .timeline .tb{border-radius:5px 5px 0 0;min-width:8px;position:relative;overflow:hidden}
 .timeline .tb span{position:absolute;left:4px;top:3px;font-size:10px;color:#fff;white-space:nowrap;text-shadow:0 1px 2px #000}
@@ -197,6 +200,8 @@ details.ch .body{padding:0 14px 12px}
         <div id="idOut" style="margin-top:6px"></div>
       </div>
 
+      <div class="card" id="modCard"></div>
+
       <div class="card tv" id="tvTips"></div>
 
       <div class="card">
@@ -238,6 +243,7 @@ details.ch .body{padding:0 14px 12px}
     <p class="small muted" style="margin-bottom:0">Usa la progresión, la tonalidad, el voicing y la duración por acorde de la pestaña Armonía. Puedes cambiarlo todo mientras suena: el siguiente ciclo ya lo incorpora. «→ Tonverk» envía una sola parte por MIDI (canal del panel MIDI de Armonía) para grabarla en la pista activa.</p>
   </div>
   <div class="grid g2" id="tlParts"></div>
+  <div class="card" id="buildCard"></div>
   <div class="card">
     <h3 style="margin-top:0">Proyectos</h3>
     <p class="small muted" style="margin-top:0">Guarda progresión, tonalidad, BPM, taller y estructura juntos.</p>
@@ -611,8 +617,11 @@ function spell(li, pc){
 }
 const ROOT_DEG = {0:0,1:1,2:1,3:2,4:2,5:3,6:3,7:4,8:5,9:5,10:6,11:6};
 function chordSpell(c){
-  const tonicL = LET.indexOf(pcName(state.key)[0]);
-  let deg = ROOT_DEG[c.d];
+  // c.k = desplazamiento de tonalidad (acordes de una sección modulada): se escriben según su propia tónica
+  const kk = c.k || 0, tk = (state.key + kk) % 12;
+  const fl = state.mode==='M' ? [5,10,3,8,1,6].includes(tk) : [2,7,0,5,10,3].includes(tk);
+  const tonicL = LET.indexOf((fl ? FLAT : SHARP)[tk][0]);
+  let deg = ROOT_DEG[((c.d - kk) % 12 + 12) % 12];
   if(c.d===1 && /♯i/.test(c.rn)) deg = 0;          // ♯i°7
   const rootL = (tonicL + deg) % 7, root = (state.key + c.d) % 12, q = Q[c.q];
   const step = i => {
