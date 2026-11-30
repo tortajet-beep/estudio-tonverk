@@ -34,6 +34,7 @@ p{margin:6px 0}
 .small{font-size:13px}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:12px 14px;margin:10px 0}
 .grid{display:grid;gap:12px}
+.grid>*{min-width:0}
 @media(min-width:860px){.g2{grid-template-columns:1fr 1fr}.g-lib{grid-template-columns:300px 1fr}}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 label.f{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--muted)}
@@ -101,6 +102,29 @@ details.ch .body{padding:0 14px 12px}
 .secrow .nm{flex:1;min-width:0}
 .secrow.done .nm{color:var(--muted);text-decoration:line-through;text-decoration-color:rgba(154,161,173,.5)}
 .secrow .cnt{font-size:12px;color:var(--accent);cursor:pointer;white-space:nowrap}
+.chord .sb{position:absolute;top:2px;right:24px;color:var(--accent2);font-size:13px;background:none;border:none;cursor:pointer;padding:2px}
+.subs{display:grid;gap:8px;margin-top:8px}
+@media(min-width:700px){.subs{grid-template-columns:1fr 1fr}}
+.sub{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.sub .nm{color:var(--accent2);font-size:13px}
+.sub em{font-style:normal;color:var(--muted);font-size:12px}
+.kb{position:relative;height:120px;user-select:none;touch-action:manipulation}
+.kb .wk{position:absolute;top:0;height:100%;background:#e7e9ee;border:1px solid #888;border-radius:0 0 5px 5px;cursor:pointer;display:flex;align-items:flex-end;justify-content:center}
+.kb .wk span{font-size:9px;color:#555;margin-bottom:3px}
+.kb .bk{position:absolute;top:0;height:62%;background:#22252b;border:1px solid #000;border-radius:0 0 4px 4px;z-index:2;cursor:pointer}
+.kb .wk.on{background:var(--accent)} .kb .bk.on{background:#b9852a}
+.part h3{font-size:16px}
+.sw{display:flex;align-items:center;gap:5px;font-size:13px;color:var(--muted)}
+.dgrid{margin-top:10px;overflow-x:auto}
+.drow{display:flex;align-items:center;gap:3px;margin:3px 0}
+.drow .dl{flex:0 0 64px;font-size:12px;color:var(--muted)}
+.dc{flex:1 0 14px;height:28px;border-radius:5px;border:1px solid var(--line);background:#1b1e24;cursor:pointer;padding:0;min-width:14px}
+.dc.beat{background:#232731}
+.dc.on{background:#8a5fa3} .dc.acc{background:#c678dd}
+.timeline{display:flex;align-items:flex-end;gap:2px;margin-top:12px;min-height:100px}
+.timeline .tb{border-radius:5px 5px 0 0;min-width:8px;position:relative;overflow:hidden}
+.timeline .tb span{position:absolute;left:4px;top:3px;font-size:10px;color:#fff;white-space:nowrap;text-shadow:0 1px 2px #000}
+.sec{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:10px 12px;margin:8px 0}
 .foot{color:var(--muted);font-size:12px;text-align:center;margin-top:30px}
 </style>
 </head>
@@ -112,6 +136,8 @@ details.ch .body{padding:0 14px 12px}
   </div>
   <nav id="nav">
     <button data-t="armonia" class="on">Armonía</button>
+    <button data-t="taller">Taller</button>
+    <button data-t="estructura">Estructura</button>
     <button data-t="tiempo">Tiempo y FX</button>
     <button data-t="eq">Ecualización</button>
     <button data-t="mezcla">Mezcla y mastering</button>
@@ -155,10 +181,20 @@ details.ch .body{padding:0 14px 12px}
         </div>
         <p id="progDesc" class="muted"></p>
         <div class="chords" id="chords"></div>
-        <p class="small muted">Toca un acorde para oírlo (y enviarlo al Tonverk si está conectado). × lo elimina. Los acordes con borde rojo discontinuo quedan fuera de la escala sugerida para el Tonverk.</p>
+        <p class="small muted">Toca un acorde para oírlo (y enviarlo al Tonverk si está conectado). ⇄ propone sustituciones, × lo elimina, ◀ lo mueve. Los acordes con borde rojo discontinuo quedan fuera de la escala sugerida para el Tonverk.</p>
         <h3>Añadir acordes</h3>
         <div class="pal" id="palette"></div>
         <div class="row" style="margin-top:8px"><button class="b sm" id="btnClear">Vaciar</button><button class="b sm" id="btnSave">Guardar como mía</button></div>
+      </div>
+
+      <div class="card" id="subsPanel" style="display:none"></div>
+
+      <div class="card">
+        <h3 style="margin-top:0">Identificar un acorde</h3>
+        <p class="small muted" style="margin-top:0">Toca las notas que ves en una partitura (de Chopin, de Rachmaninoff…) y la app te dice qué acorde es y qué función tiene en tu tonalidad.</p>
+        <div class="kb" id="idKb"></div>
+        <div class="row" style="margin-top:6px"><button class="b sm" id="idPlay">▶ Escuchar</button><button class="b sm" id="idClear">Limpiar</button></div>
+        <div id="idOut" style="margin-top:6px"></div>
       </div>
 
       <div class="card tv" id="tvTips"></div>
@@ -184,6 +220,50 @@ details.ch .body{padding:0 14px 12px}
         </details>
       </div>
     </div>
+  </div>
+</section>
+
+<!-- ============ TALLER ============ -->
+<section class="tab" id="t-taller">
+  <h2>Taller: el loop completo</h2>
+  <p class="muted small" style="margin-top:-4px" id="tlInfo"></p>
+  <div class="card">
+    <div class="row">
+      <button class="b pri" id="tlPlay">▶ Loop</button>
+      <button class="b" id="tlMidi">⬇ MIDI multipista</button>
+      <label class="f">Swing <span><input type="range" id="tlSwing" min="50" max="80" step="1" value="50" style="vertical-align:middle"> <span id="tlSwingVal"></span></span></label>
+    </div>
+    <canvas id="roll" style="width:100%;height:240px;display:block;margin-top:10px;background:#16181d;border-radius:8px"></canvas>
+    <p class="small muted" id="tlTvTip"></p>
+    <p class="small muted" style="margin-bottom:0">Usa la progresión, la tonalidad, el voicing y la duración por acorde de la pestaña Armonía. Puedes cambiarlo todo mientras suena: el siguiente ciclo ya lo incorpora. «→ Tonverk» envía una sola parte por MIDI (canal del panel MIDI de Armonía) para grabarla en la pista activa.</p>
+  </div>
+  <div class="grid g2" id="tlParts"></div>
+  <div class="card">
+    <h3 style="margin-top:0">Proyectos</h3>
+    <p class="small muted" style="margin-top:0">Guarda progresión, tonalidad, BPM, taller y estructura juntos.</p>
+    <div class="row"><input id="projName" placeholder="Nombre del proyecto" style="flex:1;min-width:180px"><button class="b pri" id="projSave">Guardar proyecto</button></div>
+    <div id="projList" style="margin-top:8px"></div>
+  </div>
+</section>
+
+<!-- ============ ESTRUCTURA ============ -->
+<section class="tab" id="t-estructura">
+  <h2>Estructura del tema</h2>
+  <div class="card">
+    <div class="row">
+      <label class="f">Plantilla <select id="arrTpl"></select></label>
+      <label class="f">Compases por patrón en el Tonverk <select id="arrPatBars"><option value="1">1 (16 pasos)</option><option value="2">2 (32)</option><option value="4">4 (64)</option><option value="8">8 (128)</option><option value="16">16 (256, máximo)</option></select></label>
+      <span id="arrTotal" style="margin-left:auto"></span>
+    </div>
+    <div class="timeline" id="arrTimeline"></div>
+    <p class="small muted" style="margin-bottom:0">Altura y color = energía. Los DJs mezclan en frases de 8, 16 o 32 compases: mantén las secciones en múltiplos de 8.</p>
+  </div>
+  <div id="arrBox"></div>
+  <button class="b" id="arrAdd">+ Añadir sección</button>
+  <div class="card tv" style="margin-top:14px">
+    <h3 style="margin-top:0">En el Song mode del Tonverk</h3>
+    <p class="small">Abre <span class="kbd">[SONG]</span> + <span class="kbd">[TRIG]</span> y luego <span class="kbd">[SONG]</span> + <span class="kbd">[RIGHT]</span>; añade filas con <span class="kbd">[FUNC]+[DOWN]</span> (manual 10.11). Cada sección distinta usa su propio patrón (<span id="arrPtnCount"></span>); las variaciones se hacen con ROW MUTE según la plantilla de pistas de «Mezcla y mastering» (T1 bombo, T2‑T3 percusión, T4 bajo, T5‑T6 acordes, T7 melodía, T8 FX).</p>
+    <div class="scroll"><table id="songRows"></table></div>
   </div>
 </section>
 
@@ -678,6 +758,7 @@ function renderChords(){
   $('#chords').innerHTML = state.chords.map((c,i) => `
     <div class="chord ${fit && !fit.fit[i] ? 'out':''}" data-i="${i}">
       <button class="x" data-del="${i}" title="Quitar">×</button>
+      <button class="sb" data-sub="${i}" title="Sustituciones">⇄</button>
       <div class="rn">${esc(c.rn)}</div>
       <div class="nm">${esc(chordName(c))}</div>
       <div class="nt">${v[i].notes.map(n => chordNote(c,n)).join(' ')}</div>
@@ -686,6 +767,7 @@ function renderChords(){
   renderTvTips(fit);
 }
 $('#chords').addEventListener('click', e => {
+  if(e.target.closest('[data-sub]')) return;
   const del = e.target.closest('[data-del]');
   if(del){ state.chords.splice(+del.dataset.del,1); renderChords(); return; }
   const mv = e.target.closest('[data-mv]');
@@ -719,6 +801,7 @@ function renderTvTips(fit){
     ${fit && fit.alt ? `<p class="small">Alternativa más exótica: SCALE <span class="kbd">${fit.alt.name}</span> cubre ${fit.alt.n}/${state.chords.length}.</p>`:''}
     ${uniqueOuts.length ? `<p class="small">Fuera de la escala (no salen con CHORD MODE): <b>${uniqueOuts.map(esc).join(', ')}</b>. Tócalos desde esta app por MIDI en LIVE RECORDING, o mételos nota a nota en GRID RECORDING. Otra opción: SCALE <span class="kbd">CHROMATIC</span> y elige el tipo de acorde en TYPE.</p>`:''}
     <p class="small">Polifonía: Single Player y Multi Player tienen 8 voces por pista. Este voicing usa <b>${maxN}</b> notas por acorde. Si un pad tiene release largo, los acordes se solapan y pueden robarse voces: baja el release, usa el voicing «coral» o reparte bajo y acordes en pistas distintas.</p>
+    ${typeof camelotHtml==='function' ? camelotHtml() : ''}
     <p class="small">Arpegio: en <b>[ARP]</b> el modo <span class="kbd">TRUE</span> respeta el orden en que entran las notas; <span class="kbd">UP</span> con RANGE 2 abre mucho los acordes románticos.</p>`;
 }
 
@@ -1197,5 +1280,6 @@ loadProg(state.libId);
 renderKickTune();
 if('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
+<script src="taller.js"></script>
 </body>
 </html>
