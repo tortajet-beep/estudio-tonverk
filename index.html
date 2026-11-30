@@ -1,0 +1,1201 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Estudio Tonverk</title>
+<meta name="theme-color" content="#14161a">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{
+  --bg:#14161a; --panel:#1c1f25; --panel2:#23272f; --line:#2f343e;
+  --text:#e7e9ee; --muted:#9aa1ad; --accent:#e8b04b; --accent2:#5fb3b3;
+  --bad:#e06c75; --good:#8fc77a; --radius:12px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{position:sticky;top:0;z-index:10;background:rgba(20,22,26,.96);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:10px;padding:10px 16px 4px}
+.brand h1{font-size:17px;margin:0;letter-spacing:.3px}
+.brand .bpm{margin-left:auto;display:flex;align-items:center;gap:6px;color:var(--muted);font-size:13px}
+.brand .bpm input{width:64px}
+nav{display:flex;gap:4px;overflow-x:auto;padding:4px 10px 8px;scrollbar-width:none}
+nav button{flex:0 0 auto;background:none;border:1px solid transparent;color:var(--muted);padding:7px 12px;border-radius:999px;font-size:14px;cursor:pointer}
+nav button.on{color:var(--bg);background:var(--accent);font-weight:600}
+main{max-width:1100px;margin:0 auto;padding:14px 14px 80px}
+section.tab{display:none}
+section.tab.on{display:block}
+h2{font-size:19px;margin:6px 0 10px}
+h3{font-size:15px;margin:16px 0 8px;color:var(--accent)}
+p{margin:6px 0}
+.muted{color:var(--muted)}
+.small{font-size:13px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:12px 14px;margin:10px 0}
+.grid{display:grid;gap:12px}
+@media(min-width:860px){.g2{grid-template-columns:1fr 1fr}.g-lib{grid-template-columns:300px 1fr}}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+label.f{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--muted)}
+select,input,textarea{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:7px 9px;font:inherit}
+textarea{width:100%;min-height:90px;resize:vertical}
+.b{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px 12px;font:inherit;cursor:pointer}
+.b:hover{border-color:var(--accent)}
+.b.pri{background:var(--accent);color:#1a1a1a;border-color:var(--accent);font-weight:600}
+.b.sm{padding:4px 9px;font-size:13px}
+button.b:disabled{opacity:.45;cursor:default}
+.lib{max-height:70vh;overflow:auto}
+@media(max-width:859px){.lib{max-height:240px}}
+.lib .grp{font-size:12px;text-transform:uppercase;letter-spacing:.8px;color:var(--muted);margin:10px 0 4px}
+.lib button{display:block;width:100%;text-align:left;background:none;border:1px solid transparent;color:var(--text);padding:7px 9px;border-radius:8px;cursor:pointer}
+.lib button:hover{background:var(--panel2)}
+.lib button.on{border-color:var(--accent);background:var(--panel2)}
+.lib button small{display:block;color:var(--muted);font-size:12px}
+.chords{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.chord{position:relative;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:8px 22px 16px 10px;min-width:92px;cursor:pointer;user-select:none;touch-action:manipulation}
+.chord.out{border-style:dashed;border-color:var(--bad)}
+.chord.play{border-color:var(--accent);box-shadow:0 0 0 2px rgba(232,176,75,.35)}
+.chord .rn{font-weight:700;font-size:16px}
+.chord .nm{color:var(--accent2);font-size:13px}
+.chord .nt{color:var(--muted);font-size:11px;margin-top:2px}
+.chord .x{position:absolute;top:2px;right:5px;color:var(--muted);font-size:13px;background:none;border:none;cursor:pointer;padding:2px}
+.chord .mv{position:absolute;bottom:2px;right:5px;font-size:11px;color:var(--muted)}
+.pal{display:flex;flex-wrap:wrap;gap:6px}
+.pal button{background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:8px;padding:5px 8px;font-size:13px;cursor:pointer}
+.pal button em{font-style:normal;color:var(--muted);font-size:11px;margin-left:4px}
+.pal .sep{width:100%;font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.8px;margin-top:6px}
+.pill{display:inline-block;border-radius:999px;padding:1px 8px;font-size:12px;border:1px solid var(--line);color:var(--muted)}
+.pill.ok{border-color:var(--good);color:var(--good)}
+.pill.no{border-color:var(--bad);color:var(--bad)}
+.tv{border-left:3px solid var(--accent2)}
+.tv h3{color:var(--accent2)}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{color:var(--muted);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.6px}
+td.num{font-variant-numeric:tabular-nums}
+.scroll{overflow-x:auto}
+.kbd{font-family:ui-monospace,Menlo,monospace;font-size:12.5px;background:var(--panel2);border:1px solid var(--line);border-radius:5px;padding:0 5px;white-space:nowrap}
+.status{font-size:13px;color:var(--muted)}
+.status.ok{color:var(--good)} .status.err{color:var(--bad)}
+svg text{fill:var(--muted);font-size:10px}
+.check{display:flex;gap:8px;align-items:flex-start;padding:5px 0}
+.check input{margin-top:3px;width:18px;height:18px;flex:0 0 auto}
+.note{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:8px 0}
+.note h4{margin:0 0 4px;font-size:15px}
+.note .meta{font-size:12px;color:var(--muted)}
+.note pre{white-space:pre-wrap;font:inherit;margin:6px 0 0}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips label{display:flex;align-items:center;gap:5px;background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:3px 10px;font-size:13px;cursor:pointer}
+details.ch{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);margin:8px 0;overflow:hidden}
+details.ch>summary{list-style:none;cursor:pointer;padding:11px 14px;display:flex;gap:12px;align-items:center}
+details.ch>summary::-webkit-details-marker{display:none}
+details.ch .badge{flex:0 0 auto;width:42px;height:42px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-weight:700;color:#fff;font-size:13px}
+details.ch .ttl{flex:1;min-width:0}
+details.ch .ttl b{display:block}
+details.ch .ttl span{color:var(--muted);font-size:12.5px}
+details.ch .bar{height:4px;background:var(--panel2);border-radius:4px;margin-top:5px;overflow:hidden}
+details.ch .bar i{display:block;height:100%;background:var(--good)}
+details.ch .body{padding:0 14px 12px}
+.secrow{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--line)}
+.secrow input{width:18px;height:18px;flex:0 0 auto}
+.secrow .nm{flex:1;min-width:0}
+.secrow.done .nm{color:var(--muted);text-decoration:line-through;text-decoration-color:rgba(154,161,173,.5)}
+.secrow .cnt{font-size:12px;color:var(--accent);cursor:pointer;white-space:nowrap}
+.foot{color:var(--muted);font-size:12px;text-align:center;margin-top:30px}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <h1>🎹 Estudio Tonverk</h1>
+    <div class="bpm">BPM <input id="bpm" type="number" min="40" max="300" step="1" value="122"></div>
+  </div>
+  <nav id="nav">
+    <button data-t="armonia" class="on">Armonía</button>
+    <button data-t="tiempo">Tiempo y FX</button>
+    <button data-t="eq">Ecualización</button>
+    <button data-t="mezcla">Mezcla y mastering</button>
+    <button data-t="cuaderno">Libro y cuaderno</button>
+  </nav>
+</header>
+
+<main>
+<!-- ============ ARMONÍA ============ -->
+<section class="tab on" id="t-armonia">
+  <div class="card">
+    <div class="row">
+      <label class="f">Tonalidad <select id="key"></select></label>
+      <label class="f">Modo <select id="mode"><option value="m">menor</option><option value="M">mayor</option></select></label>
+      <label class="f">Voicing
+        <select id="voicing">
+          <option value="coral">Coral (4 voces + bajo)</option>
+          <option value="pad">Pad abierto</option>
+          <option value="rach">Romántico amplio (bajo en octavas)</option>
+        </select></label>
+      <label class="f">Duración por acorde
+        <select id="dur"><option value="4">1 compás</option><option value="8">2 compases</option><option value="2">2 tiempos</option></select></label>
+      <label class="f">Estilo
+        <select id="style"><option value="block">Bloque</option><option value="arp">Arpegio</option></select></label>
+      <label class="f">Sonido previo
+        <select id="timbre"><option value="pad">Pad</option><option value="keys">Piano eléctrico</option></select></label>
+    </div>
+  </div>
+
+  <div class="grid g-lib">
+    <div class="card lib" id="lib"></div>
+    <div>
+      <div class="card">
+        <div class="row" style="justify-content:space-between">
+          <h2 id="progTitle" style="margin:0">Progresión</h2>
+          <div class="row">
+            <button class="b pri" id="btnPlay">▶ Escuchar</button>
+            <button class="b" id="btnStop">■</button>
+            <button class="b" id="btnMidi">⬇ .mid</button>
+          </div>
+        </div>
+        <p id="progDesc" class="muted"></p>
+        <div class="chords" id="chords"></div>
+        <p class="small muted">Toca un acorde para oírlo (y enviarlo al Tonverk si está conectado). × lo elimina. Los acordes con borde rojo discontinuo quedan fuera de la escala sugerida para el Tonverk.</p>
+        <h3>Añadir acordes</h3>
+        <div class="pal" id="palette"></div>
+        <div class="row" style="margin-top:8px"><button class="b sm" id="btnClear">Vaciar</button><button class="b sm" id="btnSave">Guardar como mía</button></div>
+      </div>
+
+      <div class="card tv" id="tvTips"></div>
+
+      <div class="card">
+        <h3 style="margin-top:0">Conexión MIDI con el Tonverk</h3>
+        <div class="row">
+          <button class="b" id="btnMidiConnect">Conectar MIDI</button>
+          <label class="f">Salida <select id="midiOut"><option value="">—</option></select></label>
+          <label class="f">Canal <select id="midiCh"></select></label>
+          <button class="b pri" id="btnSendProg" disabled>▶ Tocar en el Tonverk</button>
+          <button class="b" id="btnPanic" disabled>Panic</button>
+        </div>
+        <p class="status" id="midiStatus">Sin conectar.</p>
+        <details class="small muted"><summary>Cómo conectarlo</summary>
+          <ol>
+            <li>Cable USB‑C ↔ USB‑C entre el móvil y el Tonverk. El Tonverk es <b>class compliant</b> (manual 6.10), así que Android lo ve sin drivers. Usa Chrome.</li>
+            <li>En el Tonverk: <span class="kbd">SETTINGS › MIDI CONFIG › PORT CONFIG</span>: activa <b>RECEIVE NOTES</b> e incluye <b>USB</b> en INPUT FROM.</li>
+            <li>En <span class="kbd">MIDI CONFIG › CHANNELS</span> mira el <b>AUTO CHANNEL</b> y elige ese mismo canal aquí: las notas sonarán en la pista activa (manual 17.2.3).</li>
+            <li>Para grabarlo: <span class="kbd">[RECORD] + [PLAY]</span> (LIVE RECORDING) y pulsa «Tocar en el Tonverk». La primera nota del acorde fija la velocidad del trig y la última que se suelta fija su duración (manual 10.4).</li>
+          </ol>
+          <p>Web MIDI exige que la página se sirva por HTTPS (o localhost). Si la instalas desde GitHub Pages funciona sin más.</p>
+        </details>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ TIEMPO ============ -->
+<section class="tab" id="t-tiempo">
+  <h2>Tiempo, delays y reverbs <span class="muted small" id="bpmEcho"></span></h2>
+  <div class="card scroll">
+    <h3 style="margin-top:0">Valores de nota</h3>
+    <table id="tblTimes"></table>
+    <p class="small muted">«TIME Saturator Delay» es el valor exacto del parámetro TIME del Saturator Delay del Tonverk (se mide en fusas de 1/128; tabla del manual A.3.20). Hz sirve para sincronizar LFOs a mano.</p>
+  </div>
+
+  <div class="grid g2">
+    <div class="card">
+      <h3 style="margin-top:0">Reverb</h3>
+      <div id="revOut"></div>
+      <p class="small muted">Supervoid (DEC) y Rumsklang (SIZE) no muestran segundos: ajusta de oído hasta que la cola se apague en el tiempo objetivo, antes del siguiente golpe importante. Para los pads, una cola de 1–2 compases; para percusión, más corta.</p>
+    </div>
+    <div class="card">
+      <h3 style="margin-top:0">Sidechain («pumping»)</h3>
+      <div id="scOut"></div>
+      <p class="small">En el Tonverk el sidechain solo existe en el <b>Compressor</b> puesto en un <b>Bus</b> o en la pista <b>Mix</b> (manual A.3.5):</p>
+      <ul class="small">
+        <li><b>SCS</b> = TRK1 (o la pista donde tengas el bombo).</li>
+        <li><b>SCF</b> negativo (paso bajo) para un bombeo marcado; positivo para que apenas bombee.</li>
+        <li><b>ATK</b> corto, <b>REL</b> según la tabla, <b>RAT</b> 4–8 para un efecto evidente, 2–3 para pegar sin que se note.</li>
+        <li><b>MIX</b> por debajo de 127 = compresión en paralelo, útil para no vaciar los pads.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="grid g2">
+    <div class="card">
+      <h3 style="margin-top:0">Nota → frecuencia</h3>
+      <div class="row">
+        <select id="nfNote"></select>
+        <select id="nfOct"></select>
+        <label class="f">La4 = <input id="a4" type="number" value="440" style="width:70px"></label>
+      </div>
+      <p id="nfOut" style="font-size:20px;margin-top:10px"></p>
+      <h3>Frecuencia → nota</h3>
+      <div class="row"><input id="fnIn" type="number" placeholder="Hz" value="55" style="width:110px"><span id="fnOut"></span></div>
+    </div>
+    <div class="card">
+      <h3 style="margin-top:0">Afinar bombo y sub a la tonalidad</h3>
+      <div id="kickTune"></div>
+      <p class="small muted">Afina el bombo (TUNE en el SRC, o la nota del trig) a la tónica o a la quinta de la tonalidad de la pestaña Armonía. En la zona de 40–65 Hz suele funcionar mejor.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ EQ ============ -->
+<section class="tab" id="t-eq">
+  <h2>Mapa de ecualización</h2>
+  <div class="card">
+    <div class="chips" id="eqPick"></div>
+    <div class="scroll"><svg id="eqSvg" viewBox="0 0 900 300" style="width:100%;min-width:620px;margin-top:10px"></svg></div>
+    <p class="small muted">Barras = rango útil de cada instrumento. Marcas rojas = zonas que suelen recortarse; verdes = zonas que suelen realzarse. Líneas verticales punteadas = bandas fijas del <b>Filterbank</b> del Tonverk (90 · 121.9 · 224.8 · 418 · 777.4 · 1445.8 · 2688.6 Hz · 4 kHz).</p>
+    <div id="eqClash"></div>
+  </div>
+  <div class="grid g2" id="eqCards"></div>
+  <div class="card tv">
+    <h3 style="margin-top:0">EQ disponibles en el Tonverk</h3>
+    <ul class="small">
+      <li><b>Channel EQ</b> — HPF › low shelf › medio › high shelf › LPF. Ideal para limpieza de pista: HPF + LPF + un ajuste suave. Insert en pistas, buses y Mix.</li>
+      <li><b>Parametric EQ</b> — low shelf + 2 bandas paramétricas con Q (Q2, Q3). Para quitar resonancias concretas (Q estrecho) o dar presencia (Q ancho).</li>
+      <li><b>Filterbank</b> — 8 bandas fijas; más color que precisión. Muy bueno para «tallar» pads y texturas o para modularlo con los FX LFO.</li>
+      <li>Retornos de reverb: <b>Supervoid</b> tiene HPF/LPF de entrada; <b>Rumsklang</b> tiene LOWC/HIGHC. Úsalos siempre: cortar graves en la reverb limpia mucho la mezcla.</li>
+      <li>En cada voz, además, el filtro <b>Base‑Width</b> (FLTR base/width) es un HPF+LPF rápido antes de los inserts.</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ============ MEZCLA ============ -->
+<section class="tab" id="t-mezcla">
+  <h2>Plantilla de proyecto para el Tonverk</h2>
+  <div class="card scroll">
+    <p class="small muted" style="margin-top:0">Una propuesta de partida para música electrónica melódica, respetando la arquitectura del Tonverk: 8 pistas de audio, 4 buses, 3 Send FX y la pista Mix (manual 4 y 5.3). Rutas: <span class="kbd">[FUNC] + [MUTE]</span> → ROUTING.</p>
+    <table>
+      <thead><tr><th>Pista</th><th>Contenido</th><th>Ruta</th><th>Inserts sugeridos</th></tr></thead>
+      <tbody>
+        <tr><td>T1</td><td>Bombo</td><td>MIX AB</td><td>Transient Ctrl (ATK +) · Channel EQ (HPF ~25 Hz)</td></tr>
+        <tr><td>T2</td><td>Clap / snare</td><td>BUS 1</td><td>Channel EQ (HPF 120–150 Hz)</td></tr>
+        <tr><td>T3</td><td>Hats / percusión</td><td>BUS 1</td><td>Channel EQ (HPF 300–500 Hz) · Pulse Gate o Degrader con moderación</td></tr>
+        <tr><td>T4</td><td>Sub / bajo</td><td>BUS 2</td><td>Channel EQ (LPF si es sub puro) · Dirtshaper suave para armónicos</td></tr>
+        <tr><td>T5</td><td>Piano / acordes</td><td>BUS 3</td><td>Parametric EQ · Panoramic Chorus (MIX bajo)</td></tr>
+        <tr><td>T6</td><td>Pads / cuerdas</td><td>BUS 3</td><td>Channel EQ (HPF 150–250 Hz) · Pulse Gate (trance gate) opcional</td></tr>
+        <tr><td>T7</td><td>Lead / arpegio</td><td>BUS 3</td><td>Parametric EQ · Saturator Delay como insert si quieres el eco «pegado»</td></tr>
+        <tr><td>T8</td><td>Texturas / voces / FX</td><td>BUS 3</td><td>Warble · Filterbank</td></tr>
+        <tr><td>Bus 1 (T9)</td><td>Grupo de percusión</td><td>MIX AB</td><td>Compressor (RAT 2–4, MIX ~90) · Transient Ctrl</td></tr>
+        <tr><td>Bus 2 (T10)</td><td>Bajo</td><td>MIX AB</td><td>Compressor <b>SCS=TRK1</b>, SCF negativo, REL corto · Channel EQ</td></tr>
+        <tr><td>Bus 3 (T11)</td><td>Música (armonía)</td><td>MIX AB</td><td>Compressor <b>SCS=TRK1</b> (pumping suave) · Channel EQ (corte 250–400 Hz)</td></tr>
+        <tr><td>Bus 4 (T12)</td><td>Libre</td><td>MIX AB</td><td>Supervoid o Steel Box como reverb «insert» para un grupo concreto</td></tr>
+        <tr><td>Send 1 (T13)</td><td>Reverb larga</td><td>MIX AB</td><td>Supervoid o Rumsklang · HPF/LOWC alto (300 Hz+), PRE 1/64–1/32</td></tr>
+        <tr><td>Send 2 (T14)</td><td>Delay</td><td>MIX AB</td><td>Saturator Delay TIME 24 (1/8.) · X=ON (ping‑pong) · HPF alto</td></tr>
+        <tr><td>Send 3 (T15)</td><td>Placa corta / chorus</td><td>MIX AB</td><td>Steel Box Reverb (SIZE bajo) o Panoramic Chorus</td></tr>
+        <tr><td>Mix (T16)</td><td>Master</td><td>OUT A/B</td><td>Compressor de «pegamento» (ver abajo) — solo hay una ranura</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="grid g2">
+    <div class="card">
+      <h3 style="margin-top:0">Niveles de partida</h3>
+      <ul class="small">
+        <li>Empieza con el bombo con picos en torno a −10/−8 dBFS en el master y sube el resto respecto a él.</li>
+        <li>Bajo: equilíbralo con el bombo en mono y con volumen bajo; si en bajo volumen no se oyen los dos, hay choque.</li>
+        <li>Pads: por debajo del lead; deben «abrazar», no tapar. Corta los graves.</li>
+        <li>Deja de 4 a 6 dB de margen en el master antes de masterizar.</li>
+        <li>Truco Elektron: graba automatizaciones de nivel o filtro como <i>parameter locks</i> en LIVE RECORDING para que la mezcla respire.</li>
+      </ul>
+    </div>
+    <div class="card tv">
+      <h3 style="margin-top:0">Master dentro del Tonverk</h3>
+      <p class="small">La pista Mix tiene <b>una sola</b> ranura de FX. Para «pegar» la mezcla:</p>
+      <ul class="small">
+        <li><b>Compressor</b>: RAT 1.5–2, ATK lento (deja pasar transitorios), REL medio, THR para 1–2 dB de reducción, MUP para compensar.</li>
+        <li><b>MIX</b> por debajo de 127 → compresión en paralelo.</li>
+        <li>Si quieres EQ y limitador de verdad, graba por USB (audio class compliant / Overbridge, manual 6.8–6.10) y masteriza en el ordenador.</li>
+      </ul>
+    </div>
+  </div>
+
+  <h2 style="margin-top:22px">Mastering</h2>
+  <div class="grid g2">
+    <div class="card">
+      <h3 style="margin-top:0">Lista de comprobación</h3>
+      <div id="masterChecks"></div>
+      <button class="b sm" id="resetChecks">Reiniciar lista</button>
+    </div>
+    <div class="card">
+      <h3 style="margin-top:0">Objetivos de sonoridad</h3>
+      <table>
+        <tr><th>Destino</th><th>LUFS integrado</th><th>True peak</th></tr>
+        <tr><td>Streaming (normalizan)</td><td class="num">≈ −14</td><td class="num">≤ −1 dBTP</td></tr>
+        <tr><td>Club / DJ</td><td class="num">≈ −9 a −6</td><td class="num">≤ −1 dBTP</td></tr>
+        <tr><td>Pre‑master para otro ingeniero</td><td class="num">sin limitar</td><td class="num">picos ≈ −6 dBFS</td></tr>
+      </table>
+      <p class="small muted">Valores orientativos y habituales. Las plataformas bajan lo que llega más fuerte, así que más volumen no siempre suena más alto: compara al mismo nivel.</p>
+      <h3>Calculadora de ganancia</h3>
+      <div class="row">
+        <label class="f">Medido (LUFS) <input id="lufsIn" type="number" step="0.1" value="-18" style="width:90px"></label>
+        <label class="f">Objetivo <input id="lufsT" type="number" step="0.1" value="-14" style="width:90px"></label>
+      </div>
+      <p id="lufsOut"></p>
+      <h3>Cadena típica en el ordenador</h3>
+      <ol class="small">
+        <li>EQ correctiva (resonancias, HPF de 20–30 Hz).</li>
+        <li>Compresor de bus 2:1, ataque 10–30 ms, 1–2 dB de reducción.</li>
+        <li>Saturación suave o EQ de color (opcional).</li>
+        <li>Imagen estéreo: graves por debajo de ~120 Hz en mono.</li>
+        <li>Limitador: techo −1 dBTP, ajusta la ganancia hasta el LUFS objetivo.</li>
+        <li>Compara con tus referencias al mismo volumen.</li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<!-- ============ CUADERNO ============ -->
+<section class="tab" id="t-cuaderno">
+  <h2>Cuaderno · The Secrets of Dance Music Production</h2>
+  <p class="muted small">Organizado según los capítulos del libro. Marca las secciones que hayas leído, apunta las ideas con tus palabras y salta a la herramienta de la app o a la parte del manual del Tonverk que le corresponde. Material descargable del libro: <a href="https://www.attackmagazine.com/sod" target="_blank" rel="noopener" style="color:var(--accent2)">attackmagazine.com/sod</a>. Todo se guarda en este dispositivo; exporta una copia de vez en cuando.</p>
+  <div class="card" id="bookProgress"></div>
+  <div id="bookMap"></div>
+
+  <h2 style="margin-top:22px" id="noteFormTitle">Nueva nota</h2>
+  <div class="card" id="noteForm">
+    <div class="row">
+      <input id="nTitle" placeholder="Título (p. ej. «Groove de hats con micro timing»)" style="flex:1;min-width:220px">
+      <select id="nCat" style="max-width:100%"></select>
+      <input id="nSrc" placeholder="Página" style="width:90px">
+    </div>
+    <textarea id="nBody" style="margin-top:8px" placeholder="Idea en tus palabras…&#10;&#10;Cómo aplicarlo en el Tonverk:"></textarea>
+    <div class="row" style="margin-top:6px">
+      <button class="b pri" id="nSave">Guardar nota</button>
+      <button class="b" id="nCancel" style="display:none">Cancelar edición</button>
+    </div>
+  </div>
+  <div class="row">
+    <input id="nSearch" placeholder="Buscar en las notas…" style="flex:1;min-width:180px">
+    <select id="nFilter" style="max-width:100%"></select>
+    <button class="b sm" id="nExport">Exportar</button>
+    <label class="b sm" style="cursor:pointer">Importar<input type="file" id="nImport" accept="application/json" hidden></label>
+  </div>
+  <div id="nList"></div>
+</section>
+
+<p class="foot">Estudio Tonverk · basado en el manual del Tonverk OS 1.5.0 · funciona sin conexión</p>
+</main>
+
+<script>
+"use strict";
+/* ---------- utilidades ---------- */
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const store = {
+  get(k, d){ try{ const v = localStorage.getItem('et.'+k); return v==null ? d : JSON.parse(v); }catch(e){ return d; } },
+  set(k, v){ try{ localStorage.setItem('et.'+k, JSON.stringify(v)); }catch(e){} }
+};
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ---------- pestañas ---------- */
+$('#nav').addEventListener('click', e => {
+  const b = e.target.closest('button'); if(!b) return;
+  $$('#nav button').forEach(x => x.classList.toggle('on', x===b));
+  $$('section.tab').forEach(s => s.classList.toggle('on', s.id==='t-'+b.dataset.t));
+  store.set('tab', b.dataset.t);
+  window.scrollTo(0,0);
+});
+{ const t = store.get('tab'); const b = t && $(`#nav button[data-t="${t}"]`); if(b) b.click(); }
+
+/* ---------- BPM global ---------- */
+const bpmEl = $('#bpm');
+bpmEl.value = store.get('bpm', 122);
+const bpm = () => Math.min(300, Math.max(40, +bpmEl.value || 120));
+bpmEl.addEventListener('input', () => { store.set('bpm', bpm()); renderTimes(); });
+
+/* =====================================================
+   TEORÍA
+   ===================================================== */
+const SHARP = ['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
+const FLAT  = ['C','D♭','D','E♭','E','F','G♭','G','A♭','A','B♭','B'];
+const KEYNAMES = ['C','C♯ / D♭','D','E♭','E','F','F♯ / G♭','G','A♭','A','B♭','B'];
+const KEY_ES = {C:'Do',D:'Re',E:'Mi',F:'Fa',G:'Sol',A:'La',B:'Si'};
+
+const Q = {
+  M:{i:[0,4,7],s:''}, m:{i:[0,3,7],s:'m'}, dim:{i:[0,3,6],s:'°'}, aug:{i:[0,4,8],s:'+'},
+  '7':{i:[0,4,7,10],s:'7'}, maj7:{i:[0,4,7,11],s:'maj7'}, m7:{i:[0,3,7,10],s:'m7'},
+  mMaj7:{i:[0,3,7,11],s:'m(maj7)'}, m6:{i:[0,3,7,9],s:'m6'}, hdim7:{i:[0,3,6,10],s:'ø7'},
+  dim7:{i:[0,3,6,9],s:'°7'}, '7b9':{i:[0,4,7,10,13],s:'7♭9'}, madd9:{i:[0,3,7,14],s:'m(add9)'},
+  add9:{i:[0,4,7,14],s:'add9'}, m9:{i:[0,3,7,10,14],s:'m9'}, maj9:{i:[0,4,7,11,14],s:'maj9'},
+  sus4:{i:[0,5,7],s:'sus4'}, '9':{i:[0,4,7,10,14],s:'9'},
+  It6:{i:[0,4,10],s:' It+6',aug6:true}, Fr6:{i:[0,4,6,10],s:' Fr+6',aug6:true}, Ger6:{i:[0,4,7,10],s:' Ger+6',aug6:true}
+};
+/* acorde: {rn, d: raíz relativa a la tónica, q: calidad, b: bajo relativo a la tónica (opcional)} */
+const C = (rn,d,q,b) => ({rn,d,q,b});
+
+const PALETTE = {
+  m: [
+    ['Diatónicos (menor natural / armónica)', [
+      C('i',0,'m'), C('ii°',2,'dim'), C('♭III',3,'M'), C('iv',5,'m'), C('v',7,'m'), C('V',7,'M'), C('V7',7,'7'), C('♭VI',8,'M'), C('♭VII',10,'M'), C('vii°7',11,'dim7')]],
+    ['Color romántico', [
+      C('i(add9)',0,'madd9'), C('i7',0,'m7'), C('iv7',5,'m7'), C('iiø7',2,'hdim7'), C('V7♭9',7,'7b9'), C('♭VImaj7',8,'maj7'), C('♭IIImaj7',3,'maj7'), C('♭VII7',10,'7'), C('IV (dórico)',5,'M')]],
+    ['Cromáticos', [
+      C('N6',1,'M',5), C('♭II',1,'M'), C('It+6',8,'It6'), C('Fr+6',8,'Fr6'), C('Ger+6',8,'Ger6'), C('vii°7/V',6,'dim7'), C('i⁶₄',0,'m',7), C('V7/iv',0,'7'), C('I (picarda)',0,'M')]]
+  ],
+  M: [
+    ['Diatónicos', [
+      C('I',0,'M'), C('ii',2,'m'), C('iii',4,'m'), C('IV',5,'M'), C('V',7,'M'), C('V7',7,'7'), C('vi',9,'m'), C('vii°',11,'dim')]],
+    ['Color romántico', [
+      C('Imaj7',0,'maj7'), C('Iadd9',0,'add9'), C('ii7',2,'m7'), C('vi9',9,'m9'), C('IVmaj7',5,'maj7'), C('V9',7,'9'), C('V7♭9',7,'7b9'), C('I+',0,'aug')]],
+    ['Prestados y cromáticos', [
+      C('iv',5,'m'), C('♭VI',8,'M'), C('♭III',3,'M'), C('♭VII',10,'M'), C('iiø7',2,'hdim7'), C('III',4,'M'), C('III7 (V7/vi)',4,'7'), C('II7 (V7/V)',2,'7'),
+      C('VI7 (V7/ii)',9,'7'), C('♯i°7',1,'dim7'), C('N6',1,'M',5), C('Ger+6',8,'Ger6'), C('I⁶₄',0,'M',7)]]
+  ]
+};
+
+const LIB = [
+  /* ---- menor ---- */
+  {id:'lamento', mode:'m', name:'Lamento cromático', tag:'Bajo que desciende por semitonos',
+   desc:'El bajo baja por semitonos de la tónica a la dominante. Viene del Barroco, pero Chopin y los románticos lo llenaron de cromatismo. Funciona muy bien en breakdowns largos y en intros con pad.',
+   ch:[C('i',0,'m'),C('V⁶',7,'M',11),C('v⁶',7,'m',10),C('IV⁶',5,'M',9),C('iv⁶',5,'m',8),C('V7',7,'7'),C('i',0,'m')]},
+  {id:'napol', mode:'m', name:'Cadencia napolitana', tag:'♭II en primera inversión',
+   desc:'La sexta napolitana (acorde mayor sobre el ♭II, con la 4ª en el bajo) da ese giro oscuro y noble tan de Chopin antes de la dominante. Muy eficaz justo antes del drop.',
+   ch:[C('i',0,'m'),C('iv',5,'m'),C('N6',1,'M',5),C('V7',7,'7'),C('i',0,'m')]},
+  {id:'ger6', mode:'m', name:'Sexta aumentada alemana', tag:'Tensión máxima hacia V',
+   desc:'El ♭6 y el ♯4 se abren por movimiento contrario hacia la dominante. El paso por i⁶₄ (cadencial) estira la tensión: perfecto para un build‑up.',
+   ch:[C('i',0,'m'),C('♭VI',8,'M'),C('Ger+6',8,'Ger6'),C('i⁶₄',0,'m',7),C('V7',7,'7'),C('i',0,'m')]},
+  {id:'cliche', mode:'m', name:'Línea cliché menor', tag:'Una voz interna baja por semitonos',
+   desc:'El bajo se queda quieto y una voz interior desciende: 1 → 7 → ♭7 → 6. Melancolía pura, muy cinematográfica. Pruébalo con el voicing amplio.',
+   ch:[C('i',0,'m'),C('i(maj7)',0,'mMaj7'),C('i7',0,'m7'),C('i6',0,'m6'),C('iv',5,'m'),C('V7',7,'7')]},
+  {id:'quintas', mode:'m', name:'Círculo de quintas', tag:'Secuencia que recorre la tonalidad',
+   desc:'Cada raíz baja una quinta. Con séptimas suena a nocturno, y a ballena trance si la tocas con un pad largo. Ocupa 8 compases de forma natural.',
+   ch:[C('i',0,'m'),C('iv7',5,'m7'),C('♭VII7',10,'7'),C('♭IIImaj7',3,'maj7'),C('♭VImaj7',8,'maj7'),C('iiø7',2,'hdim7'),C('V7',7,'7'),C('i',0,'m')]},
+  {id:'rach', mode:'m', name:'Romántica oscura', tag:'Novenas, ø7 y V7♭9',
+   desc:'Colores amplios y graves profundos en la línea de Rachmaninoff: tónica con novena, ♭VI con séptima mayor, semidisminuido y dominante con ♭9. Pide el voicing «romántico amplio».',
+   ch:[C('i(add9)',0,'madd9'),C('♭VImaj7',8,'maj7'),C('iiø7',2,'hdim7'),C('V7♭9',7,'7b9'),C('i(add9)',0,'madd9')]},
+  {id:'dimpiv', mode:'m', name:'Disminuida hacia la dominante', tag:'vii°7/V y cadencial',
+   desc:'La séptima disminuida de la dominante crea una urgencia típicamente romántica. Úsala en el último compás antes de un cambio de sección.',
+   ch:[C('i',0,'m'),C('iv',5,'m'),C('vii°7/V',6,'dim7'),C('i⁶₄',0,'m',7),C('V7',7,'7'),C('i',0,'m')]},
+  {id:'picarda', mode:'m', name:'Final picardo', tag:'Termina en mayor',
+   desc:'Toda la pieza en menor y el último acorde en mayor: una luz al final. En electrónica sirve para el último compás de un outro o para el acorde que suena antes del silencio.',
+   ch:[C('i',0,'m'),C('iv',5,'m'),C('V7',7,'7'),C('I',0,'M')]},
+  {id:'epic', mode:'m', name:'Puente épico (electrónica)', tag:'i – ♭VI – ♭III – ♭VII',
+   desc:'La progresión más usada en electrónica melódica. Es buena base, pero sola resulta previsible: aquí está para que la «romantices» sustituyendo acordes desde la paleta.',
+   ch:[C('i',0,'m'),C('♭VI',8,'M'),C('♭III',3,'M'),C('♭VII',10,'M')]},
+  {id:'epicrom', mode:'m', name:'Puente épico romantizado', tag:'Con N6 y dominante real',
+   desc:'La misma idea pero con la sensible (V7 de la menor armónica) y una napolitana: suena a la vez a club y a sala de conciertos.',
+   ch:[C('i',0,'m'),C('♭VI',8,'M'),C('N6',1,'M',5),C('V7',7,'7')]},
+  /* ---- mayor ---- */
+  {id:'prestado', mode:'M', name:'iv menor prestado', tag:'Plagal melancólico',
+   desc:'IV → iv: la 6ª de la escala baja un semitono y todo se oscurece un instante. Recurso romántico por excelencia en tonalidades mayores.',
+   ch:[C('I',0,'M'),C('vi',9,'m'),C('IV',5,'M'),C('iv',5,'m'),C('I',0,'M')]},
+  {id:'mediantes', mode:'M', name:'Mediantes cromáticas', tag:'Saltos de tercera con nota común',
+   desc:'Acordes a distancia de tercera que comparten una nota pero cambian de color de golpe. Es el sonido «mágico» del Romanticismo tardío y de las bandas sonoras.',
+   ch:[C('I',0,'M'),C('III',4,'M'),C('vi',9,'m'),C('♭VI',8,'M'),C('I',0,'M')]},
+  {id:'secund', mode:'M', name:'Dominantes secundarias', tag:'Cadena de tensiones',
+   desc:'Cada acorde se convierte en la dominante del siguiente: III7 → vi, II7 → V. Da sensación de avance continuo.',
+   ch:[C('I',0,'M'),C('III7',4,'7'),C('vi',9,'m'),C('II7',2,'7'),C('V7',7,'7'),C('I',0,'M')]},
+  {id:'dimpaso', mode:'M', name:'Disminuida de paso', tag:'♯i°7 entre I y ii',
+   desc:'Un acorde disminuido sube el bajo cromáticamente de I a ii. Elegancia de salón: muy de vals y de nocturno.',
+   ch:[C('I',0,'M'),C('♯i°7',1,'dim7'),C('ii7',2,'m7'),C('V7',7,'7'),C('I',0,'M')]},
+  {id:'aumentado', mode:'M', name:'Línea cromática interna', tag:'I – I+ – IV – iv – I',
+   desc:'Una voz sube 5 → ♯5 → 6 y luego baja 6 → ♭6 → 5. Movimiento mínimo, emoción máxima. Ideal para un pad con ataque lento.',
+   ch:[C('I',0,'M'),C('I+',0,'aug'),C('IV',5,'M'),C('iv',5,'m'),C('I',0,'M')]},
+  {id:'rica', mode:'M', name:'Cadencia romántica rica', tag:'maj7, m9, ø7, 7♭9',
+   desc:'Extensiones y un semidisminuido prestado de la menor antes de la dominante con ♭9. Suena a nocturno, y en house melódico muy elegante.',
+   ch:[C('Imaj7',0,'maj7'),C('vi9',9,'m9'),C('iiø7',2,'hdim7'),C('V7♭9',7,'7b9'),C('Iadd9',0,'add9')]},
+];
+
+/* escalas del Tonverk (apéndice C) útiles para esta música */
+const TV_SCALES = [
+  ['IONIAN (MAJOR)',[0,2,4,5,7,9,11]], ['AEOLIAN (MINOR)',[0,2,3,5,7,8,10]], ['HARMONIC MINOR',[0,2,3,5,7,8,11]],
+  ['MELODIC MINOR',[0,2,3,5,7,9,11]], ['DORIAN',[0,2,3,5,7,9,10]], ['PHRYGIAN',[0,1,3,5,7,8,10]],
+  ['LYDIAN',[0,2,4,6,7,9,11]], ['MIXOLYDIAN',[0,2,4,5,7,9,10]], ['PHRYGIAN DOMINANT',[0,1,4,5,7,8,10]],
+  ['HUNGARIAN MINOR',[0,2,3,6,7,8,11]], ['DOUBLE HARMONIC MAJOR',[0,1,4,5,7,8,11]]
+];
+
+/* =====================================================
+   ESTADO DE ARMONÍA
+   ===================================================== */
+const userProgs = store.get('userProgs', []);
+let state = {
+  key: store.get('key', 9),     // La
+  mode: 'm',
+  libId: store.get('libId', 'lamento'),
+  chords: [],
+  title: '', desc: ''
+};
+const keyEl = $('#key'), modeEl = $('#mode');
+KEYNAMES.forEach((n,i) => keyEl.add(new Option(n + ' (' + (KEY_ES[n[0]]||'') + (n.length>1&&n[1]!==' '?(n[1]==='♭'?' bemol':' sostenido'):'') + ')', i)));
+keyEl.value = state.key;
+['voicing','dur','style','timbre'].forEach(id => { const v = store.get(id); if(v) $('#'+id).value = v; $('#'+id).addEventListener('change', () => { store.set(id, $('#'+id).value); renderChords(); }); });
+
+const useFlats = () => state.mode==='M' ? [5,10,3,8,1,6].includes(state.key) : [2,7,0,5,10,3].includes(state.key);
+const pcName = pc => (useFlats() ? FLAT : SHARP)[((pc%12)+12)%12];
+const noteName = n => pcName(n) + (Math.floor(n/12)-1);
+
+function chordPcs(c){ return [...new Set(Q[c.q].i.map(i => (state.key + c.d + i) % 12))]; }
+/* ortografía real: cada nota recibe la letra que le corresponde por grado */
+const LET = ['C','D','E','F','G','A','B'], NAT = [0,2,4,5,7,9,11];
+function spell(li, pc){
+  const acc = ((pc - NAT[li]) % 12 + 18) % 12 - 6;
+  return LET[li] + (acc>0 ? (acc===2?'𝄪':'♯'.repeat(acc)) : acc<0 ? (acc===-2?'𝄫':'♭'.repeat(-acc)) : '');
+}
+const ROOT_DEG = {0:0,1:1,2:1,3:2,4:2,5:3,6:3,7:4,8:5,9:5,10:6,11:6};
+function chordSpell(c){
+  const tonicL = LET.indexOf(pcName(state.key)[0]);
+  let deg = ROOT_DEG[c.d];
+  if(c.d===1 && /♯i/.test(c.rn)) deg = 0;          // ♯i°7
+  const rootL = (tonicL + deg) % 7, root = (state.key + c.d) % 12, q = Q[c.q];
+  const step = i => {
+    if(q.aug6){ if(i===10) return 5; if(i===6) return 3; }
+    if(c.q==='dim7' && i===9) return 6;
+    return ({0:0,3:2,4:2,5:3,6:4,7:4,8:4,9:5,10:6,11:6,13:1,14:1})[i];
+  };
+  const map = {}; q.i.forEach(i => { const pc=(root+i)%12; map[pc] = spell((rootL+step(i))%7, pc); });
+  return {root: map[root], map};
+}
+function chordName(c){
+  const sp = chordSpell(c), q = Q[c.q], root = (state.key + c.d) % 12;
+  if(q.aug6) return q.s.trim() + ' (' + q.i.map(i => sp.map[(root+i)%12]).join('–') + ')';
+  let s = sp.root + q.s;
+  if(c.b!=null){ const bp = (state.key + c.b) % 12; if(bp!==root) s += '/' + (sp.map[bp] || pcName(bp)); }
+  return s;
+}
+const chordNote = (c, n) => { const m = chordSpell(c).map[n%12]; return (m || pcName(n)) + (Math.floor(n/12)-1); };
+
+/* ---------- voicing con conducción de voces mínima ---------- */
+function combos(arr, k, start=0, cur=[], out=[]){
+  if(cur.length===k){ out.push(cur.slice()); return out; }
+  for(let i=start;i<arr.length;i++){ cur.push(arr[i]); combos(arr,k,i+1,cur,out); cur.pop(); }
+  return out;
+}
+function voiceChord(c, prev, style){
+  const q = Q[c.q], root = (state.key + c.d) % 12;
+  const bassPc = c.b!=null ? (state.key + c.b) % 12 : root;
+  // bajo: octava más cercana al bajo anterior
+  const prevBass = prev ? prev.bass : 40;
+  let bass = [24,36,48].map(o => o + bassPc).filter(n => n>=31 && n<=50)
+    .sort((a,b) => Math.abs(a-prevBass) - Math.abs(b-prevBass))[0];
+  // notas requeridas
+  let pcs = q.i.map(i => (root + i) % 12);
+  pcs = [...new Set(pcs)];
+  const nUp = style==='coral' ? 4 : style==='pad' ? Math.max(4, Math.min(5, pcs.length+1)) : 5;
+  let req = pcs.slice();
+  if(req.length > nUp){ const fifth = (root+7)%12; req = req.filter(p => p!==fifth); }
+  if(req.length > nUp) req = req.slice(0, nUp);
+  const [lo, hi] = style==='coral' ? [52,77] : style==='pad' ? [53,86] : [50,88];
+  const minUpper = style==='rach' ? bass + 12 + 3 : bass + 3;
+  const pool = [];
+  for(let n=Math.max(lo,minUpper); n<=hi; n++) if(pcs.includes(n%12)) pool.push(n);
+  let best=null, bestCost=1e9;
+  const prevUp = prev ? prev.upper : null;
+  for(const cand of combos(pool, nUp)){
+    const cp = new Set(cand.map(n => n%12));
+    if(!req.every(p => cp.has(p))) continue;
+    let cost = 0, bad = false;
+    for(let i=1;i<cand.length;i++){
+      const g = cand[i]-cand[i-1];
+      if(style==='coral' && g>12){ bad=true; break; }
+      if(g===1 || g===2) cost += style==='coral' ? 3 : 1.5;   // evita clusters
+      if(style!=='coral' && g>12) cost += (g-12)*0.6;
+    }
+    if(bad) continue;
+    // la 3ª o la 7ª no se doblan
+    const counts = {}; cand.forEach(n => counts[n%12]=(counts[n%12]||0)+1);
+    for(const p in counts) if(counts[p]>1 && +p!==root && +p!==(root+7)%12) cost += 4;
+    if(prevUp && prevUp.length===cand.length){
+      for(let i=0;i<cand.length;i++) cost += Math.abs(cand[i]-prevUp[i]);
+    } else if(prevUp){
+      const pm = prevUp.reduce((a,b)=>a+b,0)/prevUp.length, cm = cand.reduce((a,b)=>a+b,0)/cand.length;
+      cost += Math.abs(pm-cm)*2;
+    } else {
+      const cm = cand.reduce((a,b)=>a+b,0)/cand.length;
+      cost += Math.abs(cm - (style==='coral'?64:68));
+    }
+    const span = cand[cand.length-1]-cand[0];
+    if(style==='rach') cost -= Math.min(span,26)*0.35;
+    if(style==='pad') cost -= Math.min(span,20)*0.15;
+    if(cost < bestCost){ bestCost=cost; best=cand; }
+  }
+  if(!best) best = pool.slice(0, nUp);
+  const notes = style==='rach' ? [bass, bass+12, ...best] : [bass, ...best];
+  return {bass, upper:best, notes: notes.slice(0,8)};   // 8 voces máx. (polifonía del Tonverk)
+}
+function voiceAll(){
+  const style = $('#voicing').value; let prev = null;
+  return state.chords.map(c => (prev = voiceChord(c, prev, style)));
+}
+
+/* ---------- escala sugerida para el Tonverk ---------- */
+const MODE_SCALES = {m:['AEOLIAN (MINOR)','HARMONIC MINOR','MELODIC MINOR','DORIAN','PHRYGIAN'], M:['IONIAN (MAJOR)','LYDIAN','MIXOLYDIAN']};
+function scaleFit(){
+  const rank = names => {
+    let best = null;
+    for(const [name, iv] of TV_SCALES){
+      if(names && !names.includes(name)) continue;
+      const set = new Set(iv.map(i => (state.key + i) % 12));
+      const fit = state.chords.map(c => chordPcs(c).every(p => set.has(p)));
+      const n = fit.filter(Boolean).length;
+      if(!best || n > best.n) best = {name, fit, n};
+    }
+    return best;
+  };
+  const main = rank(MODE_SCALES[state.mode]), any = rank(null);
+  if(main && any && any.n > main.n && any.n === state.chords.length) main.alt = any;
+  return main;
+}
+/* ---------- render ---------- */
+function renderLib(){
+  const groups = [['Menor', LIB.filter(p=>p.mode==='m')], ['Mayor', LIB.filter(p=>p.mode==='M')]];
+  if(userProgs.length) groups.push(['Mis progresiones', userProgs]);
+  $('#lib').innerHTML = groups.map(([g, list]) =>
+    `<div class="grp">${g}</div>` + list.map(p =>
+      `<button data-id="${esc(p.id)}" class="${p.id===state.libId?'on':''}">${esc(p.name)}<small>${esc(p.tag||'')}</small></button>`).join('')
+  ).join('');
+}
+$('#lib').addEventListener('click', e => {
+  const b = e.target.closest('button'); if(!b) return;
+  loadProg(b.dataset.id); $('#chords').scrollIntoView({behavior:'smooth', block:'center'});
+});
+function loadProg(id){
+  const p = LIB.find(x=>x.id===id) || userProgs.find(x=>x.id===id) || LIB[0];
+  state.libId = p.id; store.set('libId', p.id);
+  state.mode = p.mode; modeEl.value = p.mode;
+  state.chords = p.ch.map(c => ({...c}));
+  state.title = p.name; state.desc = p.desc || '';
+  renderLib(); renderPalette(); renderChords();
+}
+keyEl.addEventListener('change', () => { state.key = +keyEl.value; store.set('key', state.key); renderPalette(); renderChords(); renderKickTune(); });
+modeEl.addEventListener('change', () => { state.mode = modeEl.value; renderPalette(); renderChords(); });
+
+function renderPalette(){
+  $('#palette').innerHTML = PALETTE[state.mode].map(([g, list], gi) =>
+    `<div class="sep">${g}</div>` + list.map((c,i) => `<button data-g="${gi}" data-i="${i}">${esc(c.rn)}<em>${esc(chordName(c))}</em></button>`).join('')
+  ).join('');
+}
+$('#palette').addEventListener('click', e => {
+  const b = e.target.closest('button'); if(!b) return;
+  const c = PALETTE[state.mode][+b.dataset.g][1][+b.dataset.i];
+  state.chords.push({...c});
+  if(!state.title.endsWith('(editada)')) state.title += ' (editada)';
+  renderChords();
+  const v = voiceAll(); auditionChord(v[v.length-1].notes);
+});
+
+function renderChords(){
+  $('#progTitle').textContent = state.title || 'Progresión';
+  $('#progDesc').textContent = state.desc;
+  const v = voiceAll(), fit = scaleFit();
+  $('#chords').innerHTML = state.chords.map((c,i) => `
+    <div class="chord ${fit && !fit.fit[i] ? 'out':''}" data-i="${i}">
+      <button class="x" data-del="${i}" title="Quitar">×</button>
+      <div class="rn">${esc(c.rn)}</div>
+      <div class="nm">${esc(chordName(c))}</div>
+      <div class="nt">${v[i].notes.map(n => chordNote(c,n)).join(' ')}</div>
+      ${i>0?`<span class="mv" data-mv="${i}" title="Mover a la izquierda">◀</span>`:''}
+    </div>`).join('') || '<p class="muted">Añade acordes desde la paleta.</p>';
+  renderTvTips(fit);
+}
+$('#chords').addEventListener('click', e => {
+  const del = e.target.closest('[data-del]');
+  if(del){ state.chords.splice(+del.dataset.del,1); renderChords(); return; }
+  const mv = e.target.closest('[data-mv]');
+  if(mv){ const i=+mv.dataset.mv; [state.chords[i-1],state.chords[i]]=[state.chords[i],state.chords[i-1]]; renderChords(); return; }
+  const ch = e.target.closest('.chord'); if(!ch) return;
+  const v = voiceAll(); auditionChord(v[+ch.dataset.i].notes);
+  flash(+ch.dataset.i);
+});
+function flash(i){
+  $$('#chords .chord').forEach(el => el.classList.toggle('play', +el.dataset.i===i));
+}
+$('#btnClear').onclick = () => { state.chords = []; state.title='Nueva progresión'; state.desc=''; renderChords(); };
+$('#btnSave').onclick = () => {
+  if(!state.chords.length) return;
+  const name = prompt('Nombre de la progresión:', state.title.replace(' (editada)','') + ' (mía)');
+  if(!name) return;
+  const p = {id:'u'+Date.now(), mode:state.mode, name, tag:'Guardada · '+KEYNAMES[state.key], desc:state.desc, ch:state.chords.map(c=>({...c}))};
+  userProgs.push(p); store.set('userProgs', userProgs); state.libId=p.id; state.title=name; renderLib(); renderChords();
+};
+
+function renderTvTips(fit){
+  const root = pcName(state.key);
+  const outs = state.chords.map((c,i) => fit && !fit.fit[i] ? `${c.rn} (${chordName(c)})` : null).filter(Boolean);
+  const uniqueOuts = [...new Set(outs)];
+  const maxN = Math.max(0, ...voiceAll().map(v=>v.notes.length));
+  $('#tvTips').innerHTML = `
+    <h3 style="margin-top:0">En el Tonverk</h3>
+    <p><b>[CHORD]</b> → ROOT <span class="kbd">${root}</span> · SCALE <span class="kbd">${fit?fit.name:'—'}</span>
+      ${fit?`<span class="pill ${fit.n===state.chords.length?'ok':'no'}">${fit.n}/${state.chords.length} acordes dentro</span>`:''}</p>
+    <p class="small">Con CHORD en ON y SHAPE <span class="kbd">1‑3‑5</span> o <span class="kbd">1‑3‑5‑7</span>, el teclado del Tonverk genera los acordes diatónicos de esa escala (manual 8.5.1). Pon GUIDE en <b>LIGHT</b> para ver la escala sin bloquear notas cromáticas.</p>
+    ${fit && fit.alt ? `<p class="small">Alternativa más exótica: SCALE <span class="kbd">${fit.alt.name}</span> cubre ${fit.alt.n}/${state.chords.length}.</p>`:''}
+    ${uniqueOuts.length ? `<p class="small">Fuera de la escala (no salen con CHORD MODE): <b>${uniqueOuts.map(esc).join(', ')}</b>. Tócalos desde esta app por MIDI en LIVE RECORDING, o mételos nota a nota en GRID RECORDING. Otra opción: SCALE <span class="kbd">CHROMATIC</span> y elige el tipo de acorde en TYPE.</p>`:''}
+    <p class="small">Polifonía: Single Player y Multi Player tienen 8 voces por pista. Este voicing usa <b>${maxN}</b> notas por acorde. Si un pad tiene release largo, los acordes se solapan y pueden robarse voces: baja el release, usa el voicing «coral» o reparte bajo y acordes en pistas distintas.</p>
+    <p class="small">Arpegio: en <b>[ARP]</b> el modo <span class="kbd">TRUE</span> respeta el orden en que entran las notas; <span class="kbd">UP</span> con RANGE 2 abre mucho los acordes románticos.</p>`;
+}
+
+/* =====================================================
+   AUDIO (escucha previa)
+   ===================================================== */
+let actx=null, master=null, verb=null;
+function audio(){
+  if(actx) { if(actx.state==='suspended') actx.resume(); return actx; }
+  actx = new (window.AudioContext||window.webkitAudioContext)();
+  const comp = actx.createDynamicsCompressor(); comp.threshold.value=-14; comp.ratio.value=3;
+  master = actx.createGain(); master.gain.value = 0.5;
+  const conv = actx.createConvolver();
+  const len = actx.sampleRate*2.8, ir = actx.createBuffer(2,len,actx.sampleRate);
+  for(let ch=0;ch<2;ch++){ const d=ir.getChannelData(ch); for(let i=0;i<len;i++) d[i]=(Math.random()*2-1)*Math.pow(1-i/len,3); }
+  conv.buffer = ir;
+  verb = actx.createGain(); verb.gain.value = 0.28;
+  master.connect(comp); verb.connect(conv); conv.connect(comp); comp.connect(actx.destination);
+  return actx;
+}
+const mtof = n => 440*Math.pow(2,(n-69)/12);
+let liveVoices = [];
+function synthNote(n, t, dur, vel=0.8){
+  const ac = audio(), timbre = $('#timbre').value;
+  const g = ac.createGain(), f = ac.createBiquadFilter(); f.type='lowpass';
+  const out = ac.createGain(); out.gain.value = 0.11*vel;
+  const oscs = [];
+  if(timbre==='pad'){
+    [-7,7].forEach(dt => { const o=ac.createOscillator(); o.type='sawtooth'; o.frequency.value=mtof(n); o.detune.value=dt; o.connect(f); oscs.push(o); });
+    f.frequency.setValueAtTime(700,t); f.frequency.linearRampToValueAtTime(2400, t+Math.min(1.2,dur*0.6));
+    g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(1,t+0.25); g.gain.setValueAtTime(1,t+dur);
+    g.gain.linearRampToValueAtTime(0,t+dur+0.6);
+  } else {
+    const o1=ac.createOscillator(); o1.type='sine'; o1.frequency.value=mtof(n);
+    const o2=ac.createOscillator(); o2.type='triangle'; o2.frequency.value=mtof(n)*2; const g2=ac.createGain(); g2.gain.value=0.25;
+    o1.connect(f); o2.connect(g2); g2.connect(f); oscs.push(o1,o2);
+    f.frequency.value = 3500;
+    g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(1,t+0.006);
+    g.gain.setTargetAtTime(0.35,t+0.01,0.5); g.gain.setValueAtTime(0.35,t+dur); g.gain.linearRampToValueAtTime(0,t+dur+0.35);
+  }
+  f.connect(g); g.connect(out); out.connect(master); out.connect(verb);
+  oscs.forEach(o => { o.start(t); o.stop(t+dur+0.8); });
+  liveVoices.push(...oscs);
+}
+function auditionChord(notes){
+  const ac = audio(), t = ac.currentTime+0.02;
+  notes.forEach((n,i) => synthNote(n, t, 1.4, i===0?0.9:0.7));
+  midiChord(notes, 1400);
+}
+
+/* ---------- secuencia de eventos (para audio, MIDI y .mid) ---------- */
+function buildEvents(){
+  const beats = +$('#dur').value, arp = $('#style').value==='arp';
+  const v = voiceAll(), ev = []; let beat = 0;
+  v.forEach((vc, ci) => {
+    if(!arp){
+      vc.notes.forEach((n,k) => ev.push({n, start:beat, len:beats*0.97, vel:k===0?100:84, ci}));
+    } else {
+      const up = vc.notes.slice(1), steps = beats*4; // semicorcheas sobre el bajo sostenido
+      const pat = up.length>2 ? up.concat(up.slice(1,-1).reverse()) : up;
+      ev.push({n:vc.notes[0], start:beat, len:beats*0.97, vel:100, ci});
+      for(let s=0;s<steps;s++) ev.push({n:pat[s%pat.length], start:beat+s*0.25, len:0.22, vel:s%4===0?96:78, ci});
+    }
+    beat += beats;
+  });
+  return {ev, total:beat};
+}
+
+let playTimers = [];
+function stopAll(){
+  playTimers.forEach(clearTimeout); playTimers=[];
+  liveVoices.forEach(o => { try{o.stop();}catch(e){} }); liveVoices=[];
+  flash(-1); midiPanic(false);
+}
+$('#btnStop').onclick = stopAll;
+$('#btnPlay').onclick = () => { stopAll(); playSequence(false); };
+function playSequence(toMidi){
+  if(!state.chords.length) return;
+  const {ev, total} = buildEvents(), spb = 60/bpm();
+  if(!toMidi){
+    const ac = audio(), t0 = ac.currentTime+0.06;
+    ev.forEach(e => synthNote(e.n, t0+e.start*spb, e.len*spb, e.vel/127));
+  } else {
+    const now = performance.now()+80;
+    ev.forEach(e => {
+      const tOn = now+e.start*spb*1000, tOff = now+(e.start+e.len)*spb*1000;
+      playTimers.push(setTimeout(() => midiNote(e.n, e.vel, tOn, tOff), Math.max(0, tOn-performance.now()-60)));
+    });
+  }
+  const beats = +$('#dur').value;
+  state.chords.forEach((c,i) => playTimers.push(setTimeout(() => flash(i), (i*beats*spb*1000)+60)));
+  playTimers.push(setTimeout(() => flash(-1), total*spb*1000+200));
+}
+
+/* ---------- exportar .mid ---------- */
+function vlq(n){ const b=[n&0x7f]; while(n>>=7) b.unshift((n&0x7f)|0x80); return b; }
+function exportMidi(){
+  if(!state.chords.length) return;
+  const PPQ=480, {ev} = buildEvents(), msgs=[];
+  ev.forEach(e => { const on=Math.round(e.start*PPQ), off=Math.round((e.start+e.len)*PPQ);
+    msgs.push([on,1,[0x90,e.n,e.vel]]); msgs.push([off,0,[0x80,e.n,0]]); });
+  msgs.sort((a,b) => a[0]-b[0] || a[1]-b[1]);
+  const tempo = Math.round(60000000/bpm());
+  let trk = [0,0xFF,0x51,3,(tempo>>16)&255,(tempo>>8)&255,tempo&255, 0,0xFF,0x58,4,4,2,24,8];
+  const title = [...new TextEncoder().encode(state.title||'Progresion')].slice(0,60);
+  trk.push(0,0xFF,0x03,title.length,...title);
+  let last=0; msgs.forEach(([t,,m]) => { trk.push(...vlq(t-last), ...m); last=t; });
+  trk.push(0,0xFF,0x2F,0);
+  const hdr=[0x4d,0x54,0x68,0x64,0,0,0,6,0,0,0,1,(PPQ>>8)&255,PPQ&255];
+  const L=trk.length, th=[0x4d,0x54,0x72,0x6b,(L>>>24)&255,(L>>16)&255,(L>>8)&255,L&255];
+  const blob = new Blob([new Uint8Array([...hdr,...th,...trk])], {type:'audio/midi'});
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+  a.download = (state.title||'progresion').replace(/[^\wáéíóúñ -]/gi,'').trim().replace(/\s+/g,'_') + '_' + pcName(state.key).replace('♯','s').replace('♭','b') + (state.mode==='m'?'m':'') + '.mid';
+  a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+$('#btnMidi').onclick = exportMidi;
+
+/* =====================================================
+   WEB MIDI
+   ===================================================== */
+let midiAccess=null, midiOut=null; const held=new Set();
+for(let c=1;c<=16;c++) $('#midiCh').add(new Option(c,c));
+$('#midiCh').value = store.get('midiCh', 1);
+$('#midiCh').onchange = () => store.set('midiCh', +$('#midiCh').value);
+const ch = () => (+$('#midiCh').value||1)-1;
+function setMidiStatus(t, cls){ const s=$('#midiStatus'); s.textContent=t; s.className='status '+(cls||''); }
+$('#btnMidiConnect').onclick = async () => {
+  if(!navigator.requestMIDIAccess){ setMidiStatus('Este navegador no tiene Web MIDI. Usa Chrome (Android o escritorio) y abre la app por HTTPS.', 'err'); return; }
+  try{
+    midiAccess = await navigator.requestMIDIAccess({sysex:false});
+    midiAccess.onstatechange = fillOuts; fillOuts();
+  }catch(e){ setMidiStatus('Permiso MIDI denegado o no disponible: '+e.message, 'err'); }
+};
+function fillOuts(){
+  const sel=$('#midiOut'), prev=store.get('midiOutName');
+  sel.innerHTML='<option value="">—</option>';
+  let pick=null;
+  midiAccess.outputs.forEach(o => { sel.add(new Option(o.name, o.id)); if(o.name===prev || (!pick && /tonverk|elektron/i.test(o.name))) pick=o.id; });
+  if(pick) sel.value=pick;
+  selectOut();
+}
+function selectOut(){
+  const id=$('#midiOut').value; midiOut = id && midiAccess ? midiAccess.outputs.get(id) : null;
+  $('#btnSendProg').disabled = $('#btnPanic').disabled = !midiOut;
+  if(midiOut){ store.set('midiOutName', midiOut.name); setMidiStatus('Conectado a «'+midiOut.name+'» · canal '+(ch()+1), 'ok'); }
+  else setMidiStatus(midiAccess ? (midiAccess.outputs.size ? 'Elige una salida.' : 'No hay salidas MIDI. ¿Está conectado el cable USB?') : 'Sin conectar.');
+}
+$('#midiOut').onchange = selectOut;
+function midiNote(n, vel, tOn, tOff){
+  if(!midiOut) return;
+  midiOut.send([0x90|ch(), n, vel], tOn); midiOut.send([0x80|ch(), n, 0], tOff);
+  held.add(n);
+}
+function midiChord(notes, ms){
+  if(!midiOut) return; const now=performance.now();
+  notes.forEach((n,i) => midiNote(n, i===0?100:88, now, now+ms));
+}
+function midiPanic(full=true){
+  if(!midiOut) return;
+  try{ if(midiOut.clear) midiOut.clear(); }catch(e){}
+  held.forEach(n => midiOut.send([0x80|ch(), n, 0])); held.clear();
+  if(full) midiOut.send([0xB0|ch(), 123, 0]);
+}
+$('#btnPanic').onclick = () => midiPanic(true);
+$('#btnSendProg').onclick = () => { stopAll(); playSequence(true); };
+
+/* =====================================================
+   TIEMPO Y FX
+   ===================================================== */
+const SAT = { // valor TIME del Saturator Delay (manual A.3.20)
+  '1/1':128,'1/2':64,'1/4':32,'1/8':16,'1/16':8,'1/32':4,
+  '1/2.':96,'1/4.':48,'1/8.':24,'1/16.':12,'1/32.':6,
+  '1/2T':42.67,'1/4T':21.33,'1/8T':10.67,'1/16T':5.33,'1/32T':2.67
+};
+const fmt = (x,d=1) => (Math.round(x*10**d)/10**d).toLocaleString('es-ES');
+function renderTimes(){
+  const b = bpm(), q = 60000/b;
+  $('#bpmEcho').textContent = '· '+b+' BPM';
+  const rows = [['1/1',4],['1/2',2],['1/4',1],['1/8',.5],['1/16',.25],['1/32',.125]];
+  let h = '<thead><tr><th>Nota</th><th>Normal (ms)</th><th>Con puntillo</th><th>Tresillo</th><th>Hz (normal)</th><th>TIME Saturator Delay<br>normal · puntillo · tresillo</th></tr></thead><tbody>';
+  rows.forEach(([n,m]) => {
+    const ms=q*m;
+    h += `<tr><td><b>${n}</b></td><td class="num">${fmt(ms)}</td><td class="num">${fmt(ms*1.5)}</td><td class="num">${fmt(ms*2/3)}</td><td class="num">${fmt(1000/ms,2)}</td>
+      <td class="num">${SAT[n]??'—'} · ${SAT[n+'.']??'—'} · ${SAT[n+'T']??'—'}</td></tr>`;
+  });
+  $('#tblTimes').innerHTML = h+'</tbody>';
+  const bar = q*4;
+  $('#revOut').innerHTML = `<table>
+    <tr><th>Uso</th><th>Valor</th></tr>
+    <tr><td>Pre‑delay corto (1/64)</td><td class="num">${fmt(q/16)} ms</td></tr>
+    <tr><td>Pre‑delay medio (1/32)</td><td class="num">${fmt(q/8)} ms</td></tr>
+    <tr><td>Pre‑delay largo (1/16)</td><td class="num">${fmt(q/4)} ms</td></tr>
+    <tr><td>Cola hasta el siguiente tiempo</td><td class="num">${fmt(q/1000,2)} s</td></tr>
+    <tr><td>Cola de medio compás</td><td class="num">${fmt(bar/2000,2)} s</td></tr>
+    <tr><td>Cola de 1 compás</td><td class="num">${fmt(bar/1000,2)} s</td></tr>
+    <tr><td>Cola de 2 compases (pads)</td><td class="num">${fmt(bar/500,2)} s</td></tr></table>`;
+  $('#scOut').innerHTML = `<table>
+    <tr><th>Release</th><th>ms</th><th>Carácter</th></tr>
+    <tr><td>1/16</td><td class="num">${fmt(q/4)}</td><td>Rápido, sutil</td></tr>
+    <tr><td>1/8</td><td class="num">${fmt(q/2)}</td><td>Bombeo clásico</td></tr>
+    <tr><td>1/8 con puntillo</td><td class="num">${fmt(q*0.75)}</td><td>Respira hasta el siguiente bombo</td></tr></table>`;
+}
+renderTimes();
+
+/* nota <-> frecuencia */
+SHARP.forEach((n,i) => $('#nfNote').add(new Option(n + (FLAT[i]!==n?' / '+FLAT[i]:''), i)));
+for(let o=0;o<=8;o++) $('#nfOct').add(new Option(o,o));
+$('#nfNote').value=9; $('#nfOct').value=1;
+const a4 = () => +$('#a4').value || 440;
+const freq = (pc, oct) => a4()*Math.pow(2, ((oct+1)*12+pc-69)/12);
+function renderNF(){ $('#nfOut').innerHTML = `<b>${fmt(freq(+$('#nfNote').value, +$('#nfOct').value),2)} Hz</b>`; }
+function renderFN(){
+  const f = +$('#fnIn').value; if(!(f>0)){ $('#fnOut').textContent=''; return; }
+  const m = 69+12*Math.log2(f/a4()), n = Math.round(m), cents = Math.round((m-n)*100);
+  $('#fnOut').innerHTML = `→ <b>${SHARP[(n%12+12)%12]}${Math.floor(n/12)-1}</b> ${cents>=0?'+':''}${cents} cents`;
+}
+['nfNote','nfOct','a4'].forEach(id => $('#'+id).addEventListener('input', () => { renderNF(); renderFN(); renderKickTune(); }));
+$('#fnIn').addEventListener('input', renderFN);
+renderNF(); renderFN();
+function renderKickTune(){
+  const k = state.key, fifth=(k+7)%12, rows=[];
+  [[k,'Tónica'],[fifth,'Quinta']].forEach(([pc,lab]) => {
+    [1,2].forEach(o => rows.push(`<tr><td>${lab}</td><td>${pcName(pc)}${o}</td><td class="num">${fmt(freq(pc,o),1)} Hz</td></tr>`));
+  });
+  $('#kickTune').innerHTML = `<p class="small">Tonalidad actual: <b>${KEYNAMES[k]} ${state.mode==='m'?'menor':'mayor'}</b></p><table><tr><th></th><th>Nota</th><th>Frecuencia</th></tr>${rows.join('')}</table>`;
+}
+
+/* =====================================================
+   EQ
+   ===================================================== */
+const INST = [
+  {id:'kick', n:'Bombo', c:'#e8b04b', r:[35,6000], cut:[[200,450,'barro / cartón']], boost:[[45,90,'fundamental'],[2000,5000,'click']],
+   tip:'Fundamental 45–90 Hz (afínalo a la tónica). Recorta de 200 a 450 Hz si suena a caja de cartón. El click entre 2 y 5 kHz es lo que hace que se oiga en altavoces pequeños.',
+   tv:'Transient Ctrl ATK+ para pegada; Channel EQ HPF muy bajo (~25 Hz) para quitar el rumble inaudible.'},
+  {id:'sub', n:'Sub / bajo', c:'#5fb3b3', r:[30,2000], cut:[[20,30,'rumble'],[250,400,'barro']], boost:[[40,100,'peso'],[600,1500,'armónicos audibles']],
+   tip:'El peso va de 40 a 100 Hz. Para que se oiga en el móvil, añade armónicos (saturación) en vez de subir los graves. Siempre en mono.',
+   tv:'Dirtshaper con poco DRV + LPF; sidechain desde TRK1 en su bus.'},
+  {id:'clap', n:'Clap / caja', c:'#e06c75', r:[120,12000], cut:[[20,120,'HPF'],[400,700,'cajón']], boost:[[180,250,'cuerpo'],[1500,4000,'chasquido'],[8000,11000,'aire']],
+   tip:'HPF a 120–150 Hz. Cuerpo en 180–250 Hz; el chasquido de 1,5 a 4 kHz.',
+   tv:'Channel EQ HPF + Steel Box Reverb corta en un send.'},
+  {id:'hats', n:'Hats / percusión aguda', c:'#c678dd', r:[400,16000], cut:[[20,400,'HPF'],[3000,5000,'dureza']], boost:[[8000,13000,'brillo']],
+   tip:'HPF alto (300–500 Hz). Si cansan, recorta un poco de 3 a 5 kHz en vez de bajar el volumen.',
+   tv:'Channel EQ HPF; un poco de Degrader o Warble para textura orgánica.'},
+  {id:'piano', n:'Piano', c:'#98c379', r:[60,8000], cut:[[200,400,'barro'],[600,1000,'caja / nasal']], boost:[[2500,5000,'presencia / ataque'],[10000,14000,'brillo']],
+   tip:'En la mezcla rara vez necesita lo de debajo de 80–120 Hz (ya lo hace el bajo). Las voces graves del voicing romántico se apilan en 200–400 Hz: recórtalo ahí si embarra.',
+   tv:'Parametric EQ con Q2 ancho en 250–350 Hz (−2 a −4 dB).'},
+  {id:'pad', n:'Pads / cuerdas', c:'#61afef', r:[150,12000], cut:[[20,180,'HPF'],[250,500,'barro']], boost:[[1000,3000,'definición'],[8000,12000,'aire']],
+   tip:'Lo que más ensucia una mezcla melódica. HPF de 150 a 250 Hz y un corte ancho en 300–500 Hz. Aire con un high shelf suave.',
+   tv:'Channel EQ HPF + high shelf; Filterbank para tallar; Pulse Gate para ritmo.'},
+  {id:'lead', n:'Lead / arpegio', c:'#d19a66', r:[200,10000], cut:[[20,200,'HPF'],[2500,4000,'aspereza']], boost:[[800,2500,'cuerpo melódico'],[5000,8000,'brillo']],
+   tip:'Debe ocupar el centro del espectro: 1–3 kHz. Si compite con el piano, separa por octava o recorta en uno lo que realzas en el otro.',
+   tv:'Parametric EQ; Saturator Delay 1/8. en un send.'},
+  {id:'vox', n:'Voz', c:'#56b6c2', r:[90,14000], cut:[[20,90,'HPF'],[250,400,'barro'],[800,1200,'nasal'],[5000,8000,'sibilancia']], boost:[[2500,5000,'inteligibilidad'],[10000,14000,'aire']],
+   tip:'HPF 80–120 Hz. Presencia en 3–5 kHz. Si la reverb la empasta, filtra la reverb, no la voz.',
+   tv:'Parametric EQ; Supervoid en un send con HPF alto.'},
+];
+const FB = [90,121.9,224.8,418,777.4,1445.8,2688.6,4000];
+let eqSel = new Set(store.get('eqSel', ['kick','sub','pad','piano']));
+$('#eqPick').innerHTML = INST.map(i => `<label><input type="checkbox" value="${i.id}" ${eqSel.has(i.id)?'checked':''}><span style="color:${i.c}">●</span>${i.n}</label>`).join('');
+$('#eqPick').addEventListener('change', e => { e.target.checked ? eqSel.add(e.target.value) : eqSel.delete(e.target.value); store.set('eqSel',[...eqSel]); renderEq(); });
+function renderEq(){
+  const W=900, L=40, R=885, top=36, fx = f => L + (Math.log10(f)-Math.log10(20))/(Math.log10(20000)-Math.log10(20))*(R-L);
+  const zones = [[20,60,'Sub'],[60,250,'Graves'],[250,500,'Graves‑medios'],[500,2000,'Medios'],[2000,6000,'Presencia'],[6000,12000,'Agudos'],[12000,20000,'Aire']];
+  const list = INST.filter(i => eqSel.has(i.id)), rowH = 26, H = top + 20 + list.length*rowH + 30;
+  let s = '';
+  zones.forEach(([a,b,n],k) => { s += `<rect x="${fx(a)}" y="${top}" width="${fx(b)-fx(a)}" height="${H-top-24}" fill="${k%2?'#1f232a':'#191c21'}"/><text x="${(fx(a)+fx(b))/2}" y="${top-6}" text-anchor="middle">${n}</text>`; });
+  FB.forEach(f => s += `<line x1="${fx(f)}" x2="${fx(f)}" y1="${top}" y2="${H-24}" stroke="#5fb3b3" stroke-dasharray="2 4" opacity=".5"/>`);
+  list.forEach((ins,k) => {
+    const y = top + 14 + k*rowH;
+    s += `<rect x="${fx(ins.r[0])}" y="${y}" width="${fx(ins.r[1])-fx(ins.r[0])}" height="12" rx="6" fill="${ins.c}" opacity=".55"/>`;
+    ins.cut.forEach(([a,b]) => s += `<rect x="${fx(a)}" y="${y+13}" width="${Math.max(2,fx(b)-fx(a))}" height="4" fill="#e06c75"/>`);
+    ins.boost.forEach(([a,b]) => s += `<rect x="${fx(a)}" y="${y-5}" width="${Math.max(2,fx(b)-fx(a))}" height="4" fill="#8fc77a"/>`);
+    s += `<text x="${fx(ins.r[0])+4}" y="${y+10}" style="fill:#14161a;font-weight:600">${ins.n}</text>`;
+  });
+  [20,50,100,200,500,1000,2000,5000,10000,20000].forEach(f => s += `<text x="${fx(f)}" y="${H-8}" text-anchor="middle">${f>=1000?f/1000+'k':f}</text>`);
+  const svg = $('#eqSvg'); svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.innerHTML = s;
+  // choques: realces de uno dentro de realces de otro
+  const clashes = [];
+  for(let i=0;i<list.length;i++) for(let j=i+1;j<list.length;j++){
+    list[i].boost.forEach(([a,b,la]) => list[j].boost.forEach(([c,d,lb]) => {
+      const lo=Math.max(a,c), hi=Math.min(b,d);
+      if(hi>lo) clashes.push(`<b>${list[i].n}</b> (${la}) y <b>${list[j].n}</b> (${lb}) quieren realzar ${Math.round(lo)}–${Math.round(hi)} Hz: elige quién manda ahí y recorta un poco en el otro.`);
+    }));
+  }
+  $('#eqClash').innerHTML = clashes.length ? '<h3>Posibles choques</h3><ul class="small">'+clashes.map(c=>'<li>'+c+'</li>').join('')+'</ul>' : '';
+}
+$('#eqCards').innerHTML = INST.map(i => `<div class="card"><h3 style="margin-top:0;color:${i.c}">${i.n}</h3><p class="small">${i.tip}</p><p class="small"><span class="pill">Tonverk</span> ${i.tv}</p></div>`).join('');
+renderEq();
+
+/* =====================================================
+   MASTERING
+   ===================================================== */
+const CHECKS = [
+  'Escucha la mezcla a volumen bajo: ¿se oyen bombo, bajo y melodía?',
+  'Comprueba en mono: ¿desaparece algo importante (pads, chorus, delays ping‑pong)?',
+  'Graves por debajo de ~120 Hz centrados (sub, bombo).',
+  'Picos del master en torno a −6 dBFS antes de masterizar, sin clipping.',
+  'Compara con 2 o 3 referencias del género al mismo volumen.',
+  'Revisa la zona de 200–500 Hz: es donde se acumulan pads, piano y reverbs.',
+  'Escucha en auriculares, en altavoces y en el móvil.',
+  'Exporta a 24 bits / 48 kHz (la resolución nativa del Tonverk).',
+  'Mide LUFS integrado y true peak de la versión final.',
+  'Deja descansar el oído y vuelve a escuchar al día siguiente.'
+];
+let checks = store.get('checks', {});
+function renderChecks(){
+  $('#masterChecks').innerHTML = CHECKS.map((c,i) => `<label class="check"><input type="checkbox" data-i="${i}" ${checks[i]?'checked':''}><span>${c}</span></label>`).join('');
+}
+$('#masterChecks').addEventListener('change', e => { checks[e.target.dataset.i] = e.target.checked; store.set('checks', checks); });
+$('#resetChecks').onclick = () => { checks={}; store.set('checks',checks); renderChecks(); };
+renderChecks();
+function renderLufs(){
+  const d = (+$('#lufsT').value) - (+$('#lufsIn').value);
+  $('#lufsOut').innerHTML = isFinite(d) ? `Ajuste necesario: <b>${d>0?'+':''}${fmt(d,1)} dB</b> ${d>6?'<span class="small muted">(mucho: más compresión o limitación, no solo ganancia)</span>':''}` : '';
+}
+['lufsIn','lufsT'].forEach(id => $('#'+id).addEventListener('input', renderLufs)); renderLufs();
+
+/* =====================================================
+   CUADERNO
+   ===================================================== */
+const BOOK = [
+ {id:'c1',n:'1',p:6,c:'#a55a33',t:'Drums and beats',es:'Batería y ritmos',
+  s:['Tone, transients and tuning','The kick drum','The snare drum','Hats','Percussion and cymbals','The theory of rhythm','Swing and groove','Drum synthesis','Layering drums'],
+  app:[['tiempo','Afinar el bombo'],['eq','EQ de bombo, caja y hats']],
+  tv:'Swing en [TEMPO] (50–80 %, manual 7.5) · micro timing (10.5) · retrigs (10.7) · trig conditions (10.10.2) · Transient Ctrl (A.3.23) · Subtracks para kits (A.2.3).'},
+ {id:'c2',n:'2',p:70,c:'#d79a2b',t:'Synthesis and sound design',es:'Síntesis y diseño de sonido',
+  s:['Subtractive synthesis','Other forms of synthesis','Leads and arps','Pads and soundscapes','FX','Keys','EDM synths'],
+  app:[['armonia','Voicings para pads y teclas']],
+  tv:'Wavefinder y Waveswarmer (A.2.6–A.2.7), Grainer (A.2.4) · filtros y AMP (12.5–12.7) · LFOs y MOD ENV (12.11–12.16) · unison VOICES/DETUNE/SPREAD (11.1.9–11.1.11) · arpegiador (9.4).'},
+ {id:'c3',n:'3',p:102,c:'#c22c4f',t:'Bass and basslines',es:'Bajos y líneas de bajo',
+  s:['Bassline archetypes','Bass synthesis','Sub bass','Mixing bass','D&B basslines',"Deep house organs and 'cut and paste' bass"],
+  app:[['tiempo','Sidechain y afinación'],['eq','EQ del sub']],
+  tv:'Compressor con sidechain en un Bus: SCS / SCF (A.3.5) · Dirtshaper para armónicos (A.3.8) · portamento (CC 9 y 65, apéndice D).'},
+ {id:'c4',n:'4',p:120,c:'#4a3a44',t:'Using samples',es:'Trabajar con samples',
+  s:['Genesis of the sampler','The old-school vibe','Stretch and pitch','Creative sampling','The art of multi-sampling','Amen to that: the last word on breaks','Mixing samples','Sampling and the law'],
+  app:[],
+  tv:'Sampling y Recorder (16.1–16.2) · Auto Sampler para multisamplear (16.3) · Multi Player (A.2.2) y archivos SFZ (apéndice E) · Stretcher (A.2.5) · Degrader (A.3.7) y Warble (A.3.24) para sonido old-school.'},
+ {id:'c5',n:'5',p:142,c:'#2b7a9a',t:'Theory crash course',es:'Curso exprés de teoría',
+  s:['Keys and chords','Chord development','Chord progressions','Voicings and inversions','More chords and progressions','Melodies and toplines','Syncopation'],
+  app:[['armonia','Armonía romántica']],
+  tv:'[CHORD] CHORD/SCALE SETUP (8.5.1) · escalas disponibles (apéndice C) · transposición de pista y de patrón (10.10.7–10.10.8) · OFFSET del arpegiador (9.4.5).'},
+ {id:'c6',n:'6',p:166,c:'#6b6e73',t:'Vocals',es:'Voces',
+  s:['Types of vocals','Recording vocals','Pre-production','Production','Processing different vocal elements','Vocal FX'],
+  app:[['eq','EQ de voz']],
+  tv:'Grabar por las entradas A/B (16.2) · Stretcher para encajar el tempo (A.2.5) · Chrono Pitch (A.3.3), Frequency Warper (A.3.11), Supervoid (A.3.22).'},
+ {id:'c7',n:'7',p:198,c:'#1f7a5a',t:'The studio and its tools',es:'El estudio y sus herramientas',
+  s:['Acoustic space and ergonomics','Studio essentials and beyond','Processors and effects routing','EQ and tonal enhancers','Compression and other processing','Advanced compression','Modulation effects','Reverb','Delay and echo','Stereo effects','Saturation, overdrive, distortion and bit-crushing','Lo-fi production','Other effects'],
+  app:[['tiempo','Delays y reverbs'],['eq','EQ del Tonverk']],
+  tv:'Arquitectura de audio y menú ROUTING (4.1–4.4) · todos los FX y dónde se pueden usar (A.3) · FX LFO (12.15–12.16).'},
+ {id:'c8',n:'8',p:232,c:'#b89a6a',t:'Mixing and mastering',es:'Mezcla y mastering',
+  s:['What makes a great mix?','The golden rules of mixing','Arrangement','Structure','Transitions and transition FX','Mixdown approaches and prep','Initial balance','Loudness','Compression in the mix','EQ in the mix','Mixing kick and bass','Ambient effects in the mix','Ear candy and automation','Common mix problems and how to fix them','Mastering: the theory','Mastering: the process','Mastering: final duties'],
+  app:[['mezcla','Plantilla y mastering'],['eq','Choques de frecuencias']],
+  tv:'Song mode (10.11) y Perform mode (10.12) para estructura y transiciones · parameter locks (10.10.1) y fill mode (10.10.3) para ear candy · Compressor en la pista Mix (15.6) · grabar por USB / Overbridge (6.8–6.10).'},
+ {id:'ap',n:'A',p:302,c:'#8a8d92',t:'Appendices',es:'Apéndices',
+  s:['1: Bpm to tempo (ms) chart','2: Note to frequency chart: what goes where'],
+  app:[['tiempo','BPM→ms y nota→frecuencia interactivos'],['eq','Mapa de frecuencias']], tv:''}
+];
+const EXTRA = [['x:tonverk','Tonverk (trucos propios)'],['x:ideas','Ideas propias'],['x:otro','Otro']];
+const secKey = (c,i) => c.id+':'+i;
+const secLabel = k => {
+  if(!k) return 'Sin clasificar';
+  const e = EXTRA.find(x=>x[0]===k); if(e) return e[1];
+  const [cid, i] = k.split(':'); const c = BOOK.find(b=>b.id===cid);
+  if(!c) return k;   // notas antiguas
+  return (c.n==='A'?'Apéndices':'Cap. '+c.n) + ' · ' + (i==='g' ? c.es : c.s[+i]);
+};
+function fillSecSelect(sel, withAll){
+  sel.innerHTML = '';
+  if(withAll) sel.add(new Option('Todo el libro y otras',''));
+  BOOK.forEach(c => {
+    const g = document.createElement('optgroup'); g.label = (c.n==='A'?'Apéndices':'Capítulo '+c.n+': ')+(c.n==='A'?'':c.es);
+    g.appendChild(new Option(withAll ? '— todo el capítulo —' : '— general del capítulo —', withAll ? c.id+':*' : c.id+':g'));
+    c.s.forEach((t,i) => g.appendChild(new Option(t, secKey(c,i))));
+    sel.appendChild(g);
+  });
+  const g = document.createElement('optgroup'); g.label='Otras';
+  EXTRA.forEach(([k,l]) => g.appendChild(new Option(l,k))); sel.appendChild(g);
+}
+fillSecSelect($('#nCat'), false); fillSecSelect($('#nFilter'), true);
+$('#nCat').value = 'c5:g';
+
+let notes = store.get('notes', []), editing = null, readMap = store.get('bookRead', {});
+notes.forEach(n => { if(!n.sec) n.sec = n.cat ? 'x:otro' : 'x:otro'; });
+
+function renderBook(){
+  const total = BOOK.reduce((a,c)=>a+c.s.length,0), done = Object.values(readMap).filter(Boolean).length;
+  $('#bookProgress').innerHTML = `<div class="row" style="justify-content:space-between"><b>Progreso de lectura</b><span class="muted small">${done}/${total} secciones · ${notes.length} notas</span></div>
+    <div style="height:6px;background:var(--panel2);border-radius:6px;margin-top:6px;overflow:hidden"><i style="display:block;height:100%;width:${total?done/total*100:0}%;background:var(--good)"></i></div>`;
+  const open = store.get('bookOpen', ['c5']);
+  $('#bookMap').innerHTML = BOOK.map(c => {
+    const d = c.s.filter((_,i)=>readMap[secKey(c,i)]).length;
+    const cntCh = notes.filter(n => n.sec && n.sec.startsWith(c.id+':')).length;
+    return `<details class="ch" data-ch="${c.id}" ${open.includes(c.id)?'open':''}>
+      <summary><span class="badge" style="background:${c.c}">${c.p}</span>
+        <span class="ttl"><b>${c.n==='A'?'':'Cap. '+c.n+' · '}${esc(c.es)}</b><span>${esc(c.t)} · ${d}/${c.s.length} leídas${cntCh?' · '+cntCh+' notas':''}</span>
+        <span class="bar"><i style="width:${d/c.s.length*100}%"></i></span></span></summary>
+      <div class="body">
+        ${c.s.map((t,i) => { const k=secKey(c,i), cnt=notes.filter(n=>n.sec===k).length;
+          return `<div class="secrow ${readMap[k]?'done':''}"><input type="checkbox" data-read="${k}" ${readMap[k]?'checked':''}>
+            <span class="nm">${esc(t)}</span>${cnt?`<span class="cnt" data-show="${k}">${cnt} nota${cnt>1?'s':''}</span>`:''}
+            <button class="b sm" data-add="${k}">+ nota</button></div>`; }).join('')}
+        <div class="row" style="margin-top:10px">
+          ${c.app.map(([t,l]) => `<button class="b sm" data-go="${t}">→ ${esc(l)}</button>`).join('')}
+          <button class="b sm" data-add="${c.id}:g">+ nota general</button>
+        </div>
+        ${c.tv?`<p class="small" style="margin-bottom:0"><span class="pill">Tonverk</span> ${c.tv}</p>`:''}
+      </div></details>`;
+  }).join('');
+}
+$('#bookMap').addEventListener('toggle', () => {
+  store.set('bookOpen', $$('#bookMap details.ch').filter(d=>d.open).map(d=>d.dataset.ch));
+}, true);
+$('#bookMap').addEventListener('change', e => {
+  const k = e.target.dataset.read; if(!k) return;
+  readMap[k] = e.target.checked; store.set('bookRead', readMap); renderBook();
+});
+$('#bookMap').addEventListener('click', e => {
+  const t = e.target.closest('[data-add],[data-go],[data-show]'); if(!t) return;
+  if(t.dataset.add){ clearNoteForm(); $('#nCat').value = t.dataset.add; $('#noteForm').scrollIntoView({behavior:'smooth',block:'center'}); setTimeout(()=>$('#nTitle').focus(), 350); }
+  if(t.dataset.go) $(`#nav button[data-t="${t.dataset.go}"]`).click();
+  if(t.dataset.show){ $('#nFilter').value = t.dataset.show; $('#nSearch').value=''; renderNotes(); $('#nList').scrollIntoView({behavior:'smooth'}); }
+});
+
+function renderNotes(){
+  const q = $('#nSearch').value.toLowerCase(), f = $('#nFilter').value;
+  const match = n => !f || (f.endsWith(':*') ? (n.sec||'').startsWith(f.slice(0,-1)) : n.sec===f);
+  const list = notes.filter(n => match(n) && (!q || (n.title+' '+n.body+' '+(n.src||'')+' '+secLabel(n.sec)).toLowerCase().includes(q)))
+    .sort((a,b) => b.t - a.t);
+  $('#nList').innerHTML = list.map(n => `<div class="note">
+      <h4>${esc(n.title||'(sin título)')}</h4>
+      <div class="meta"><span class="pill">${esc(secLabel(n.sec))}</span> ${n.src?'· pág. '+esc(n.src):''} · ${new Date(n.t).toLocaleDateString('es-ES')}</div>
+      <pre>${esc(n.body)}</pre>
+      <div class="row" style="margin-top:6px"><button class="b sm" data-ed="${n.id}">Editar</button><button class="b sm" data-rm="${n.id}">Borrar</button></div>
+    </div>`).join('') || '<p class="muted">No hay notas aquí todavía.</p>';
+}
+$('#nSave').onclick = () => {
+  const n = {title:$('#nTitle').value.trim(), sec:$('#nCat').value, src:$('#nSrc').value.trim(), body:$('#nBody').value.trim()};
+  if(!n.title && !n.body) return;
+  if(editing){ Object.assign(notes.find(x=>x.id===editing), n, {t:Date.now()}); }
+  else notes.push({...n, id:'n'+Date.now(), t:Date.now()});
+  store.set('notes', notes); clearNoteForm(); renderNotes(); renderBook();
+};
+function clearNoteForm(){ editing=null; $('#nTitle').value=$('#nSrc').value=$('#nBody').value=''; $('#nCancel').style.display='none'; $('#nSave').textContent='Guardar nota'; $('#noteFormTitle').textContent='Nueva nota'; }
+$('#nCancel').onclick = clearNoteForm;
+$('#nList').addEventListener('click', e => {
+  const ed = e.target.dataset.ed, rm = e.target.dataset.rm;
+  if(ed){ const n=notes.find(x=>x.id===ed); editing=ed; $('#nTitle').value=n.title; $('#nCat').value=n.sec||'x:otro'; $('#nSrc').value=n.src||''; $('#nBody').value=n.body;
+    $('#nCancel').style.display=''; $('#nSave').textContent='Guardar cambios'; $('#noteFormTitle').textContent='Editar nota'; $('#noteForm').scrollIntoView({behavior:'smooth',block:'center'}); }
+  if(rm && confirm('¿Borrar esta nota?')){ notes = notes.filter(x=>x.id!==rm); store.set('notes',notes); renderNotes(); renderBook(); }
+});
+$('#nSearch').addEventListener('input', renderNotes);
+$('#nFilter').addEventListener('change', renderNotes);
+$('#nExport').onclick = () => {
+  const data = {notes, userProgs, bookRead:readMap, version:2, exported:new Date().toISOString()};
+  const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));
+  a.download='estudio-tonverk-copia.json'; a.click();
+};
+$('#nImport').onchange = async e => {
+  const f = e.target.files[0]; if(!f) return;
+  try{
+    const d = JSON.parse(await f.text());
+    const ids = new Set(notes.map(n=>n.id));
+    (d.notes||[]).forEach(n => { if(n && n.id && !ids.has(n.id)){ if(!n.sec) n.sec='x:otro'; notes.push(n); } });
+    const pids = new Set(userProgs.map(p=>p.id));
+    (d.userProgs||[]).forEach(p => { if(p && p.id && Array.isArray(p.ch) && !pids.has(p.id)) userProgs.push(p); });
+    if(d.bookRead && typeof d.bookRead==='object') Object.assign(readMap, d.bookRead);
+    store.set('notes',notes); store.set('userProgs',userProgs); store.set('bookRead',readMap);
+    renderNotes(); renderLib(); renderBook(); alert('Importado.');
+  }catch(err){ alert('El archivo no es válido.'); }
+  e.target.value='';
+};
+renderBook(); renderNotes();
+
+/* ---------- arranque ---------- */
+loadProg(state.libId);
+renderKickTune();
+if('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
